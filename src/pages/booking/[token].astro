@@ -1,0 +1,10 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import BookingStatus from '../../components/BookingStatus';
+
+export const prerender = false;
+---
+
+<Layout title="Your booking | NexusHQ" description="Pay, check or cancel your booking." noindex bare>
+  <div class="wrap page narrow-page"><BookingStatus client:only="react" token={Astro.params.token!} /></div>
+</Layout>

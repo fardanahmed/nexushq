@@ -1,0 +1,36 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="How to take paid bookings without Stripe | NexusHQ" description="Stripe is not available in every country. Three ways to take paid bookings without it, what each one costs you in time or money, and when to pick which.">
+  <article class="wrap page prose">
+    <h1>How to take paid bookings without Stripe</h1>
+    <p class="lede">Most booking tools collect money through Stripe or PayPal. If neither works for you, let people book first, pay you directly, and confirm when the money arrives.</p>
+
+    <h2>Check if Stripe covers your country</h2>
+    <p>Stripe lists every country where a business can open an account on its <a href="https://stripe.com/global">global availability page</a>. When we checked on 24 December 2026, Pakistan and Bangladesh were not on it.</p>
+
+    <h2>Three ways to do it</h2>
+    <table>
+      <thead><tr><th scope="col">Way</th><th scope="col">Good for</th><th scope="col">The catch</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Direct transfer</th><td>Lessons and coaching, where you know your clients</td><td>You check each payment yourself</td></tr>
+        <tr><th scope="row">A local payment company</th><td>Many bookings a day, or clients who want to pay by card</td><td>You apply for a merchant account and pay a fee on each sale</td></tr>
+        <tr><th scope="row">Cash or pay later</th><td>Meeting in person</td><td>No-shows cost you the slot</td></tr>
+      </tbody>
+    </table>
+
+    <h2>How a direct transfer booking works</h2>
+    <ol>
+      <li>The client picks a time, and it is held for them.</li>
+      <li>They see your bank or wallet details and pay you.</li>
+      <li>They send you the transaction ID.</li>
+      <li>You find it in your account and confirm.</li>
+    </ol>
+    <p>You can run this with a calendar and a chat app. It gets hard when several people ask for the same evening, or when you forget who has paid.</p>
+
+    <h2>What NexusHQ does</h2>
+    <p>NexusHQ is built for the direct transfer way. It holds the time, shows your payment details, collects the transaction ID and gives you one list of payments to check. It is free while it is in beta.</p>
+    <p><a class="btn" href="/app/#new">Make your booking page</a></p>
+  </article>
+</Layout>

@@ -1,0 +1,23 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, globSync, readFileSync } from 'node:fs';
+
+// Run after a build: every local file a page asks for has to be in the build.
+test(
+  'the built pages point only at files that exist',
+  { skip: !existsSync('dist/client') },
+  () => {
+    for (const page of globSync('dist/client/**/*.html')) {
+      const html = readFileSync(page, 'utf8');
+      for (const [, path] of html.matchAll(
+        /(?:url\(|src="|href=")["']?([^"')\s]+\.(?:woff2|js|css|svg|png|webp))/g
+      )) {
+        if (/^https?:/.test(path)) continue;
+        assert.ok(
+          path.startsWith('/') && existsSync(`dist/client${path}`),
+          `${page} asks for ${path}`
+        );
+      }
+    }
+  }
+);

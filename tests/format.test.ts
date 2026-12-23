@@ -1,0 +1,43 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  dateKey,
+  googleCalendar,
+  length,
+  money,
+  whatsapp,
+} from '../src/lib/format.ts';
+
+test('money, length and dates read the way people write them', () => {
+  assert.equal(money(0, 'PKR'), 'Free');
+  assert.equal(money(2500, 'PKR').replace(/\s/g, ' '), 'PKR 2,500');
+  assert.equal(length(45), '45 minutes');
+  assert.equal(length(60), '1 hour');
+  assert.equal(length(90), '1 h 30 min');
+  assert.equal(length(120), '2 hours');
+  assert.equal(dateKey('2027-01-03T20:00:00Z', 'Asia/Karachi'), '2027-01-04');
+});
+
+test('WhatsApp links use the country code, or no number at all', () => {
+  assert.match(
+    whatsapp('Hi', '0300 1234567'),
+    /^https:\/\/wa\.me\/923001234567\?text=Hi$/
+  );
+  assert.match(whatsapp('Hi', '+44 7700 900123'), /wa\.me\/447700900123\?/);
+  assert.match(whatsapp('Hi & bye'), /wa\.me\/\?text=Hi%20%26%20bye$/);
+});
+
+test('calendar links carry the right start and end', () => {
+  const url = new URL(
+    googleCalendar({
+      title: 'Maths',
+      start: '2027-01-04T04:00:00.000Z',
+      minutes: 90,
+      details: '',
+    })
+  );
+  assert.equal(
+    url.searchParams.get('dates'),
+    '20270104T040000Z/20270104T053000Z'
+  );
+});

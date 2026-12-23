@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import App from '../components/App';
+---
+
+<Layout title="Your diary | NexusHQ" description="Sign in to see your week, check payments and read your notes." noindex bare>
+  <div class="wrap page"><App client:only="react" /></div>
+</Layout>

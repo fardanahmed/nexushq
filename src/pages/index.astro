@@ -1,38 +1,96 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Hero from '../components/home/Hero.astro';
-import HowItWorks from '../components/home/HowItWorks.astro';
-import Integrations from '../components/home/Integrations';
-import TheOffer from '../components/home/TheOffer.astro';
-import JoinTeamSection from '../components/home/JoinTeamSection';
+import Demo from '../components/Demo';
+import { Image } from 'astro:assets';
+import student from '../assets/student-page.png';
+import week from '../assets/tutor-week.png';
 
-import { getSiteSettings } from '../lib/content-api';
-import type { SiteData } from '../types';
-
-// Fetch data from backend (or fallback)
-const siteData = await getSiteSettings<SiteData>('site_data');
-
-const schema = (siteData && siteData.contact) ? {
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "NexusHQ",
-  "applicationCategory": "BusinessApplication",
-  "description": siteData.tagline || "Booking, payments, video sessions and client notes for solo coaches.",
-  "url": Astro.url.href,
-  "logo": new URL('/favicon.svg', Astro.url).href,
-  "offers": {
-    "@type": "Offer",
-    "price": "0",
-    "priceCurrency": "USD",
-    "description": "Free trial available"
-  }
-} : undefined;
+const questions = [
+  { q: 'What does it cost?', a: 'Nothing. NexusHQ is in beta and has no paid plan yet.' },
+  { q: 'What if someone books and never pays?', a: 'The time is held for the number of hours you choose, 24 to start with. Then it opens again by itself.' },
+  { q: 'Can two students book the same time?', a: 'No. The second one is told that the time is taken and sees what is still free.' },
+  { q: 'How do I know a payment is real?', a: 'Look for the reference in your own bank or wallet app before you confirm. Do not go by a screenshot, because those are easy to fake.' },
+  { q: 'Does it send emails or reminders?', a: 'Not yet. Your student keeps a link to their booking, and you can send it to them on WhatsApp from your diary.' },
+  { q: 'Does it work outside Pakistan?', a: 'Yes. You write your own payment details and choose your currency and time zone. Students see every time in their own time zone.' },
+];
+const schema = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', name: 'NexusHQ', url: Astro.site!.href },
+    {
+      '@type': 'SoftwareApplication', name: 'NexusHQ', applicationCategory: 'BusinessApplication', operatingSystem: 'Web', url: Astro.site!.href,
+      description: 'A booking page for tutors and coaches who are paid by bank transfer, JazzCash or Easypaisa.',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    },
+    { '@type': 'FAQPage', mainEntity: questions.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+  ],
+};
 ---
-<Layout schema={schema}>
-  <Hero />
-  <HowItWorks />
-  <Integrations />
-  <!-- Testimonials.tsx stays on disk, unmounted until real beta quotes exist (owner decision, 7 Nov) -->
-  <TheOffer />
-  <JoinTeamSection client:idle />
+
+<Layout
+  title="Booking page for tutors paid by bank transfer | NexusHQ"
+  description="Students pick a time and pay you by JazzCash, Easypaisa or bank transfer. The time is held until you confirm the money arrived. No Stripe and no fees."
+  schema={schema}
+>
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <h1>Pencilled in until they pay.</h1>
+        <p class="lede">NexusHQ is a booking page for tutors and coaches paid by bank transfer, JazzCash or Easypaisa. You confirm each session once the money is in your account.</p>
+        <a class="btn" href="/app/#new">Make your booking page</a>
+        <p class="small">Free while NexusHQ is in beta.</p>
+      </div>
+      <Demo client:load />
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap split">
+      <div>
+        <h2>Your student picks a time and pays you</h2>
+        <p>You share one link. Your student opens it, picks a free time and sees how to pay you. They need no account and no app.</p>
+        <p>After paying, they type in the transaction ID. The time stays theirs while you check.</p>
+      </div>
+      <Image class="phone" src={student} alt="A student's booking page: the held time, the JazzCash number to pay and a box for the transaction ID" widths={[352, 704]} sizes="22rem" />
+    </div>
+  </section>
+
+  <section class="band mint">
+    <div class="wrap split wide-right">
+      <div>
+        <h2>You see who has paid</h2>
+        <p>Grey pencil is a held time. Green ink is paid. New payments sit at the top with the reference to look for.</p>
+        <p>Your notes on each lesson stay with the student, and only you can read them.</p>
+      </div>
+      <Image src={week} alt="A tutor's week in NexusHQ with one payment to check, one held time and two paid lessons" widths={[640, 1280]} sizes="(min-width: 58rem) 44rem, 90vw" />
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap split">
+      <h2>The money goes straight to you</h2>
+      <div>
+        <p style="margin-top:0">Students pay into your own account, the way they already do. NexusHQ never touches it, so there is no fee per booking and no payout to wait for.</p>
+        <p>You also need no Stripe account. That matters in Pakistan and Bangladesh, which are not on <a href="https://stripe.com/global">Stripe's list of countries</a>.</p>
+        <p><a href="/booking-page-without-stripe/">How to take bookings without Stripe</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band mint">
+    <div class="wrap split wide-right from-top">
+      <h2>Questions</h2>
+      <div class="faq">
+        {questions.map(({ q, a }) => <details><summary>{q}</summary><p>{a}</p></details>)}
+      </div>
+    </div>
+  </section>
+
+  <section class="band yellow">
+    <div class="wrap">
+      <h2>Share one link instead of ten messages</h2>
+      <p class="lede" style="margin:1.25rem 0 1.75rem;max-width:36rem">Add your lessons, your hours and how you like to be paid. Then send the link to your students.</p>
+      <a class="btn" href="/app/#new">Make your booking page</a>
+    </div>
+  </section>
 </Layout>

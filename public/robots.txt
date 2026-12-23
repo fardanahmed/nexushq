@@ -1,10 +1,4 @@
-# https://www.robotstxt.org/robotstxt.html
 User-agent: *
 Allow: /
 
-# Disallow admin or internal paths (if any in future)
-# Disallow: /admin
-# Disallow: /api
-
-# Sitemap
-Sitemap: https://nexushq.tech/sitemap.xml
+Sitemap: https://www.nexushq.tech/sitemap-index.xml
