@@ -1,80 +1,38 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import ContactForm from '../components/contact/ContactForm';
-import { getSiteSettings } from '../lib/content-api';
-import type { SiteData } from '../types';
 
-const defaultSiteData: SiteData = {
-  name: 'NexusHQ Technologies',
-  abbreviation: 'NexusHQ',
-  tagline: 'Booking, payments, video sessions and client notes for solo coaches',
-  contact: {
-    email: 'hello@nexushq.tech'
-  }
-};
-
-const siteData = (await getSiteSettings<SiteData>('site_data')) || defaultSiteData;
-
-const schema = {
-  "@context": "https://schema.org",
-  "@type": "ContactPage",
-  "@id": Astro.url.href,
-  "url": Astro.url.href,
-  "name": "Contact Us",
-  "description": "Questions about NexusHQ, the private beta or a team plan. Email or use the form.",
-  "mainEntity": {
-    "@type": "Organization",
-    "@id": `${Astro.url.origin}/#organization`,
-    "name": siteData.name,
-    "alternateName": siteData.abbreviation,
-    "url": Astro.url.origin,
-    "contactPoint": [
-      {
-        "@type": "ContactPoint",
-        "telephone": siteData.contact.phone,
-        "email": siteData.contact.email,
-        "contactType": "customer service"
-      }
-    ]
-  }
-};
 ---
 
-<Layout title="Contact" schema={schema}>
-  <section class="pt-28 pb-12 lg:pt-36 lg:pb-16">
-    <div class="container mx-auto max-w-6xl px-6">
-      <div class="max-w-2xl">
-        <h1 class="text-display">Talk to us.</h1>
-        <p class="mt-5 max-w-[48ch] text-lead text-mist">
-          Questions about the beta, the team plan or an integration. A person reads every message.
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <section class="pb-24 lg:pb-32">
-    <div class="container mx-auto max-w-6xl px-6">
-      <div class="grid items-start gap-12 lg:grid-cols-12">
-        <div class="space-y-10 lg:col-span-5">
-          <dl class="space-y-5">
-            <div>
-              <dt class="text-sm text-mist">Email</dt>
-              <dd class="mt-0.5">
-                <a href={`mailto:${siteData.contact.email}`} class="text-chalk underline-offset-4 hover:underline">{siteData.contact.email}</a>
-              </dd>
-            </div>
-            {siteData.contact.phone && (
-              <div>
-                <dt class="text-sm text-mist">Phone</dt>
-                <dd class="mt-0.5 tabular-nums text-chalk">{siteData.contact.phone}</dd>
-              </div>
-            )}
-          </dl>
-        </div>
-        <div class="lg:col-span-7">
-          <ContactForm client:load />
-        </div>
-      </div>
-    </div>
-  </section>
+<Layout title="Contact NexusHQ" description="Ask a question about NexusHQ, report a problem or tell us what your booking page is missing. Write by email or use the form on this page.">
+  <div class="wrap page prose">
+    <h1>Write to us</h1>
+    <p class="lede">Email <a href="mailto:info@nexushq.tech">info@nexushq.tech</a> or use the form.</p>
+    <form id="contact" class="stack">
+      <label>Your name<input name="name" autocomplete="name" required maxlength="100" /></label>
+      <label>Email<input name="email" type="email" autocomplete="email" required /></label>
+      <label>Subject<input name="subject" required maxlength="200" /></label>
+      <label>Message<textarea name="message" rows="6" required maxlength="5000"></textarea></label>
+      <button class="btn">Send the message</button>
+      <p role="status"></p>
+    </form>
+  </div>
 </Layout>
+
+<script>
+  import { api, messageOf } from '../lib/api';
+  const form = document.querySelector<HTMLFormElement>('#contact')!;
+  const status = form.querySelector('[role=status]')!;
+  const button = form.querySelector('button')!;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    button.disabled = true;
+    try {
+      await api('/contact', { method: 'POST', body: Object.fromEntries(new FormData(form)) });
+      form.reset();
+      status.textContent = 'Sent. We will reply by email.';
+    } catch (error) {
+      status.textContent = messageOf(error);
+    }
+    button.disabled = false;
+  });
+</script>

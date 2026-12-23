@@ -1,0 +1,28 @@
+---
+// Built on request, so every coach's page has its own title and preview when the link is shared.
+import Layout from '../../layouts/Layout.astro';
+import BookingPage from '../../components/BookingPage';
+import { API, type CoachPage } from '../../lib/api';
+
+export const prerender = false;
+const answer = await fetch(`${API}/api/coaches/${encodeURIComponent(Astro.params.slug!)}`).catch(() => null);
+const coach: CoachPage | null = answer?.ok ? await answer.json() : null;
+if (!coach) Astro.response.status = answer?.status === 404 ? 404 : 503;
+---
+
+{coach ? (
+  <Layout title={`Book a time with ${coach.name}`} description={`${coach.headline || `Sessions with ${coach.name}`}. Pick a time and pay ${coach.name} directly.`} bare>
+    <div class="wrap page narrow-page">
+      <h1>{coach.name}</h1>
+      {coach.headline && <p class="lede">{coach.headline}</p>}
+      <BookingPage client:load coach={coach} />
+    </div>
+  </Layout>
+) : (
+  <Layout title="Booking page not found | NexusHQ" description="There is no booking page at this address." noindex bare>
+    <div class="wrap page narrow-page">
+      <h1>{answer?.status === 404 ? 'No booking page here' : 'This page is not opening right now'}</h1>
+      <p class="lede">{answer?.status === 404 ? 'Check the link with the person who sent it.' : 'Try again in a minute.'}</p>
+    </div>
+  </Layout>
+)}

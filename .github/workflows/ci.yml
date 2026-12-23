@@ -35,17 +35,27 @@ jobs:
     - name: Run Linter
       run: pnpm run lint
       
+    - name: Run Build
+      run: pnpm run build
+
     - name: Run Unit Tests
       run: pnpm test
 
-    - name: Run Build
-      run: pnpm run build
-      
     - name: Install Playwright Browsers
       run: pnpm exec playwright install --with-deps
       
+    - name: Get the API for the E2E tests
+      uses: actions/checkout@v4
+      with:
+        repository: fardanahmed/nexushq-backend
+        path: backend
+    - run: pnpm install --frozen-lockfile --ignore-workspace
+      working-directory: backend
+
     - name: Run E2E Tests
       run: pnpm run test:e2e
+      env:
+        NEXUSHQ_BACKEND_DIR: backend
       
     - uses: actions/upload-artifact@v4
       if: always()

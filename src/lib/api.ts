@@ -1,0 +1,110 @@
+// One small client for the NexusHQ API.
+export const API = (import.meta.env.PUBLIC_BACKEND_API_URL || '').replace(
+  /\/$/,
+  ''
+);
+
+export type Status = 'held' | 'sent' | 'confirmed' | 'cancelled' | 'expired';
+export interface SessionType {
+  _id?: string;
+  title: string;
+  minutes: number;
+  price: number;
+}
+export interface OpenWindow {
+  day: number;
+  start: string;
+  end: string;
+}
+export interface CoachPage {
+  name: string;
+  slug: string;
+  headline: string;
+  timeZone: string;
+  currency: string;
+  holdHours: number;
+  sessionTypes: SessionType[];
+}
+export interface Profile extends CoachPage {
+  email: string;
+  payInstructions: string;
+  meetingLink: string;
+  windows: OpenWindow[];
+}
+export interface ClientBooking {
+  title: string;
+  minutes: number;
+  price: number;
+  currency: string;
+  start: string;
+  status: Status;
+  holdUntil: string | null;
+  reference: string;
+  client: { name: string };
+  coach: { name: string; slug: string; timeZone: string };
+  payInstructions: string;
+  meetingLink: string;
+}
+export interface CoachBooking {
+  _id: string;
+  token: string;
+  title: string;
+  minutes: number;
+  price: number;
+  currency: string;
+  start: string;
+  status: Status;
+  holdUntil: string | null;
+  reference: string;
+  note: string;
+  client: { name: string; email: string; phone: string };
+}
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const KEY = 'nexushq-token';
+export const session = {
+  get: () => localStorage.getItem(KEY),
+  set: (token: string) => localStorage.setItem(KEY, token),
+  clear: () => localStorage.removeItem(KEY),
+};
+
+export async function api<T>(
+  path: string,
+  options: { method?: string; body?: unknown; signedIn?: boolean } = {}
+): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API}/api${path}`, {
+      method: options.method ?? 'GET',
+      headers: {
+        ...(options.body !== undefined && {
+          'Content-Type': 'application/json',
+        }),
+        ...(options.signedIn && { Authorization: `Bearer ${session.get()}` }),
+      },
+      ...(options.body !== undefined && { body: JSON.stringify(options.body) }),
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      'Could not reach NexusHQ. Check your connection and try again.'
+    );
+  }
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data)
+    throw new ApiError(
+      response.status,
+      data?.message ?? 'NexusHQ did not answer properly. Try again in a minute.'
+    );
+  return data as T;
+}
+
+export const messageOf = (error: unknown) =>
+  error instanceof Error ? error.message : 'Something went wrong. Try again.';

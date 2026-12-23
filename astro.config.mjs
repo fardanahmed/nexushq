@@ -4,8 +4,12 @@ import vercel from '@astrojs/vercel';
 import sitemap from '@astrojs/sitemap';
 
 export default defineConfig({
-  site: 'https://nexushq.tech',
-  integrations: [react(), sitemap()],
-  output: 'static',
+  // The address visitors end up on: nexushq.tech redirects to www.
+  site: 'https://www.nexushq.tech',
+  trailingSlash: 'ignore',
+  integrations: [react(), sitemap({ filter: (page) => !page.includes('/app/') })],
   adapter: vercel(),
+  devToolbar: { enabled: false },
+  build: { inlineStylesheets: 'always' },
+  redirects: { '/features': '/', '/pricing': '/' },
 });

@@ -1,80 +1,81 @@
 ---
-import { ClientRouter } from 'astro:transitions';
-import Navbar from '../components/shared/Navbar';
-import Footer from '../components/shared/Footer';
-import '../styles/globals.css';
-import { getSiteSettings } from '../lib/content-api';
-import type { SiteData } from '../types';
+import '@fontsource-variable/bricolage-grotesque/opsz.css';
+import '../styles/global.css';
+import font from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-opsz-normal.woff2?url';
 
 interface Props {
-  title?: string;
-  description?: string;
-  schema?: Record<string, unknown> | Record<string, unknown>[];
+  title: string;
+  description: string;
+  schema?: Record<string, unknown>;
+  noindex?: boolean;
+  // App and booking pages: only the logo at the top, no marketing links.
+  bare?: boolean;
 }
-
-const { title, description, schema } = Astro.props;
-
-// Fetch site-wide data for SEO, metadata, and footer
-const siteData = await getSiteSettings<SiteData>('site_data');
-const defaultTitle = siteData 
-  ? `${siteData.abbreviation} | ${siteData.name}`
-  : 'NexusHQ | Booking, payments and notes for coaches';
-
-const defaultDesc = siteData?.tagline || 'Booking, payments, video sessions and client notes in one place for solo coaches, tutors and mentors.';
-const displayTitle = title ? `${title} | NexusHQ` : defaultTitle;
-const displayDesc = description || defaultDesc;
+const { title, description, schema, noindex, bare } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const links = [
+  { href: '/guides/jazzcash-easypaisa-online-classes/', label: 'Taking payments' },
+  { href: '/calendly-alternative/', label: 'NexusHQ or Calendly' },
+];
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
-    <ClientRouter />
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? <><meta name="robots" content="noindex" /><meta name="referrer" content="origin" /></> : <link rel="canonical" href={canonical} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#0f1d22" />
-    
-    <title>{displayTitle}</title>
-    <meta name="description" content={displayDesc} />
-    
-    <!-- OpenGraph / Facebook -->
+    <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#ffc933" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content={displayTitle} />
-    <meta property="og:description" content={displayDesc} />
-    <meta property="og:image" content="/og-image.png" />
-    
-    <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:title" content={displayTitle} />
-    <meta property="twitter:description" content={displayDesc} />
-    <meta property="twitter:image" content="/og-image.png" />
-
-    <!-- Font: Bricolage Grotesque for headings and body (optical sizes 12 to 96); non-blocking so the headline paints with the fallback first -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <Fragment set:html={`<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />`} />
-    {schema && <script type="application/ld+json" is:inline set:html={JSON.stringify(schema).replace(/</g, '\\u003c').replace(/>/g, '\\u003e')} />}
+    <meta property="og:site_name" content="NexusHQ" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL('/og.png', Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {schema && <script type="application/ld+json" is:inline set:html={JSON.stringify(schema).replace(/</g, '\\u003c')} />}
   </head>
-  <body class="bg-background text-foreground font-sans antialiased">
-    <!-- Accessible Skip to Content Link for Keyboard / Screen Reader Navigation -->
-    <a
-      href="#main-content"
-      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-5 focus:py-2.5 focus:bg-emerald focus:text-ink focus:font-semibold focus:rounded-control"
-    >
-      Skip to main content
-    </a>
-
-    <div class="flex min-h-screen flex-col">
-      <!-- client:idle: the menu and scroll state hydrate after first paint -->
-      <header>
-        <Navbar client:idle />
-      </header>
-      <main id="main-content" class="flex-1 focus:outline-none" tabindex="-1">
-        <slot />
-      </main>
-      <!-- Footer handles dynamic data passed from server frontmatter -->
-      <Footer siteData={siteData} />
-    </div>
+  <body>
+    <a href="#main" class="btn sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-10">Skip to content</a>
+    <header class="top">
+      <div class="wrap">
+        <a class="brand" href="/">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 35V5l9 0v30z" fill="#12382b" /><path d="M25 35V5h9v30z" fill="#12382b" /><path d="M6 5h9l19 24v6l-7-2z" fill="#fff" stroke="#12382b" stroke-width="2.5" stroke-linejoin="round" /><path d="M30.500 34l3.500 1v-3.500z" fill="#12382b" /></svg>
+          NexusHQ
+        </a>
+        {!bare && (
+          <nav aria-label="Main">
+            {links.map((l) => <a href={l.href} aria-current={Astro.url.pathname === l.href ? 'page' : undefined}>{l.label}</a>)}
+            <a href="/app/">Sign in</a>
+          </nav>
+        )}
+      </div>
+    </header>
+    <main id="main"><slot /></main>
+    {!bare && (
+      <footer class="foot">
+        <div class="wrap">
+          <div>
+            <p class="big">NexusHQ</p>
+            <p>A booking page for tutors and coaches who are paid by bank transfer.</p>
+          </div>
+          <ul>
+            <li><a href="/guides/jazzcash-easypaisa-online-classes/">Taking JazzCash and Easypaisa</a></li>
+            <li><a href="/booking-page-without-stripe/">Bookings without Stripe</a></li>
+            <li><a href="/calendly-alternative/">NexusHQ or Calendly</a></li>
+          </ul>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/contact/">Contact</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+          </ul>
+        </div>
+      </footer>
+    )}
   </body>
 </html>

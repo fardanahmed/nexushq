@@ -4,7 +4,7 @@ import prettier from 'eslint-config-prettier';
 
 export default tseslint.config(
   {
-    ignores: ['.vercel/**', '.astro/**', 'dist/**', 'build/**', '.agents/**', 'scripts/simulate-hero.js'],
+    ignores: ['.vercel/**', '.astro/**', 'dist/**', 'build/**', '.agents/**', 'backend/**'],
   },
   ...tseslint.configs.recommended,
   ...eslintPluginAstro.configs['flat/recommended'],

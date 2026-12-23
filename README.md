@@ -1,66 +1,40 @@
-# NexusHQ Platform
+# NexusHQ
 
-Marketing site for **NexusHQ**, a booking, payments and client-notes product for solo coaches. The product is in private beta; the client portal is not built yet.
+A booking page for tutors and coaches who are paid by bank transfer, JazzCash or Easypaisa.
 
-## Stack & Architecture
+Most booking tools take payment through Stripe or PayPal. Here a client picks a time, pays the coach directly and types in the transaction ID. The time stays pencilled in until the coach confirms the money arrived.
 
-- **Core Framework:** [Astro v6](https://astro.build) (Static export + Vercel deployment)
-- **UI Components:** React 19 Islands + Tailwind CSS v4 + Framer Motion
-- **Icons:** Lucide React
-- **Brand Identity:** 3D Hex Shield Emblem (SVG Vector System)
-- **Toolchain:** TypeScript 6, pnpm v10, ESLint v10, Prettier v3, Husky
-- **Testing:** `node:test` unit tests, Playwright E2E
+## What works
 
----
+- A public booking page for each coach, with times in the visitor's own time zone
+- Holds that end by themselves when nobody pays
+- A list of payments to check, and a week view: pencil for held, ink for paid
+- A private note on each booking
+- WhatsApp and Google Calendar links
 
-## Local Development
+Not built yet: email, password reset, reminders, calendar sync and moving a booking to another time.
 
-1. **Clone & Setup:**
-   ```bash
-   git clone https://github.com/fardanahmed/nexushq.git
-   cd nexushq
-   pnpm install
-   cp .env.example .env.local
-   ```
+## Stack
 
-2. **Start Development Server:**
-   ```bash
-   pnpm dev
-   ```
+Astro 6 with React 19 for the parts that react, Tailwind CSS 4, TypeScript. It talks to the API in [nexushq-backend](https://github.com/fardanahmed/nexushq-backend). Public pages are static. A coach's booking page is built on request, so a shared link shows their name.
 
-3. **Verify Environment Variables:**
-   | Variable | Required | Purpose |
-   | --- | --- | --- |
-   | `PUBLIC_BACKEND_API_URL` | no | Backend base URL (default in `.env.example`: `http://localhost:5000`). Unset: content falls back to built-in mock data. |
-   | `BACKEND_API_URL` | no | Server-side-only override of the URL above. |
-   | `PUBLIC_R2_PUBLIC_URL` | no | Cloudflare R2 public URL for images; falls back to `/assets`. |
+## Run it
 
-4. **Run with the backend (optional):**
-   In the `nexushq-backend` repo run `pnpm install && pnpm dev` (API on port 5000, CORS allows `http://localhost:4321`, the Astro dev URL). Start the site with `pnpm dev`. Without the backend the site still renders, but the forms will show an error.
+Put both repositories next to each other, then:
 
----
+```bash
+# in nexushq-backend: the API with a throwaway database and a demo coach
+pnpm install && pnpm dev:memory
 
-## Project Structure
-
-```text
-nexushq/
-├── .github/
-│   ├── ISSUE_TEMPLATE/     # Standard bug report and feature request templates
-│   ├── PULL_REQUEST_TEMPLATE.md
-│   └── workflows/ci.yml    # GitHub Actions CI workflow (Node 22 + pnpm 10)
-├── public/                 # Static assets (logo.svg, favicon.svg, compressed WebP images)
-├── src/
-│   ├── components/
-│   │   ├── home/           # Homepage feature sections (Hero, HowItWorks, Integrations, TheOffer, JoinTeamSection)
-│   │   ├── shared/         # Navbar, Footer, Logo
-│   │   └── ui/             # Reusable UI primitives (button.tsx, card.tsx)
-│   ├── layouts/            # Layout templates (Layout.astro)
-│   ├── lib/                # Utilities and Content API client
-│   ├── pages/              # Astro routes (index, about, pricing, features, contact)
-│   ├── styles/             # Global Tailwind v4 styles & theme tokens
-│   └── types/              # TypeScript interface definitions
-└── tests/                  # Playwright E2E testing suite
+# in nexushq
+pnpm install
+cp .env.example .env.local
+pnpm dev
 ```
+
+Open `http://localhost:4321/book/demo-tutor/` to book. The demo coach's sign-in is in `tests/dev-server.ts` of the API.
+
+`PUBLIC_BACKEND_API_URL` is the address of the API. It is needed at build time.
 
 ---
 
@@ -82,4 +56,4 @@ The workflow this repo uses:
 - **Linter & Formatting:** `pnpm lint` / `pnpm format:check`
 - **Unit Tests:** `pnpm test`
 - **Production Build:** `pnpm build`
-- **End-to-End Tests:** `pnpm test:e2e`
+- **End-to-End Tests:** `pnpm test:e2e` starts both apps. Set `NEXUSHQ_BACKEND_DIR` if the API is not in `../nexushq-backend`, and `PLAYWRIGHT_CHANNEL=chrome` to use the Chrome you have.

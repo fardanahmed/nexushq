@@ -1,0 +1,43 @@
+---
+import Layout from '../../layouts/Layout.astro';
+const title = 'How to take JazzCash and Easypaisa for online classes';
+const schema = { '@context': 'https://schema.org', '@type': 'Article', headline: title, datePublished: '2026-12-24', author: { '@type': 'Person', name: 'Fardan Ahmed Khan', url: 'https://fardanahmed.github.io/' }, publisher: { '@type': 'Organization', name: 'NexusHQ' }, mainEntityOfPage: Astro.url.href };
+---
+
+<Layout {title} description="Take JazzCash, Easypaisa and bank transfers for online classes without mix-ups: what to ask for, how to check a payment, and what to do when it is late." {schema}>
+  <article class="wrap page prose">
+    <h1>{title}</h1>
+    <p class="lede">Ask for the transaction ID, check it in your own app, and only then confirm the class. The rest of this page is about making that easy.</p>
+
+    <h2>Tell students exactly where to pay</h2>
+    <p>Write your payment details once and send the same text every time:</p>
+    <ul>
+      <li>the wallet or bank name</li>
+      <li>the number or IBAN</li>
+      <li>the account title, exactly as the app shows it</li>
+      <li>the amount for one class</li>
+    </ul>
+    <p>The account title matters. With it, the student can check they have the right person before they send the money.</p>
+
+    <h2>Ask for the transaction ID, not a screenshot</h2>
+    <p>Every transfer has its own ID. Your student can copy it from the app or from the confirmation message. A screenshot can be edited or used twice. An ID either matches a payment in your account or it does not.</p>
+
+    <h2>Check your own app before you confirm</h2>
+    <ol>
+      <li>Open your JazzCash, Easypaisa or bank app yourself.</li>
+      <li>Find the payment by its ID, amount and time.</li>
+      <li>Confirm the class and send the meeting link.</li>
+    </ol>
+    <p>Do not go by a text message that a student forwards to you. Messages can be faked too.</p>
+
+    <h2>Hold the time, but not forever</h2>
+    <p>If you keep a slot free for everyone who says they will pay, you lose other students. Give each person a deadline, such as 24 hours. When it passes, offer the time to someone else.</p>
+
+    <h2>Students outside Pakistan</h2>
+    <p>JazzCash and Easypaisa are for people with a Pakistani wallet or bank account. A student abroad can send money to your bank account instead, through their own bank or a transfer service that pays into Pakistan. Those transfers can take days, so agree on a longer deadline.</p>
+
+    <h2>Let a booking page do the asking</h2>
+    <p>NexusHQ does these steps for you. The student picks a time and sees your payment details. They enter the transaction ID, and the time stays held until you press "Payment received". An unpaid time opens again by itself.</p>
+    <p><a class="btn" href="/app/#new">Make your booking page</a></p>
+  </article>
+</Layout>
