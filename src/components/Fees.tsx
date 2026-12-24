@@ -402,8 +402,6 @@ function Student({
             name="phone"
             type="tel"
             maxLength={30}
-            pattern="[+\d \(\)\-]*"
-            title="Numbers only"
             defaultValue={s?.phone}
           />
         </label>

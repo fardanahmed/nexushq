@@ -1,13 +1,13 @@
 ---
 import Layout from '../layouts/Layout.astro';
-
+import EarlyTap from '../components/EarlyTap.astro';
 ---
 
 <Layout title="Contact NexusHQ" description="Ask a question about NexusHQ, report a problem or tell us what your booking page is missing. Write by email or use the form on this page.">
   <div class="wrap page prose">
     <h1>Write to us</h1>
     <p class="lede">Email <a href="mailto:info@nexushq.tech">info@nexushq.tech</a> or use the form.</p>
-    <form id="contact" class="stack">
+    <form id="contact" class="stack" method="post">
       <label>Your name<input name="name" autocomplete="name" required maxlength="100" /></label>
       <label>Email<input name="email" type="email" autocomplete="email" required /></label>
       <label>Subject<input name="subject" required maxlength="200" /></label>
@@ -15,6 +15,7 @@ import Layout from '../layouts/Layout.astro';
       <button class="btn">Send the message</button>
       <p role="status"></p>
     </form>
+    <EarlyTap />
   </div>
 </Layout>
 
@@ -37,4 +38,5 @@ import Layout from '../layouts/Layout.astro';
     button.disabled = false;
     button.removeAttribute('aria-busy');
   });
+  if (form.dataset.tapped === '') form.requestSubmit();
 </script>

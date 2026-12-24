@@ -282,13 +282,25 @@ test('the app and setup send people without an account to the right page', async
   await page.waitForURL('**/signup/');
 });
 
-test('the contact form reaches the API', async ({ page }) => {
-  await page.goto('/contact/');
+test('the contact form reaches the API, also when it is sent too early', async ({
+  page,
+}) => {
+  // The page's own script takes its time, like on a slow connection.
+  let ready = () => {};
+  const held = new Promise<void>((done) => (ready = done));
+  await page.route(/contact\.astro/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/contact/', { waitUntil: 'commit' });
   await page.getByLabel('Your name').fill('Sam');
   await page.getByLabel('Email').fill('sam@example.com');
   await page.getByLabel('Subject').fill('Hello');
   await page.getByLabel('Message').fill('Does it work in Dhaka?');
+  await page.locator('footer').waitFor();
   await page.getByRole('button', { name: 'Send the message' }).click();
+  await expect(page).toHaveURL(/contact\/$/);
+  ready();
   await expect(page.getByText('Sent. We will reply by email.')).toBeVisible();
 });
 
@@ -388,8 +400,10 @@ test('a visitor opens a test account, checks a payment and books a time', async 
   await page.getByRole('button', { name: 'Look around first' }).click();
   await expect(page.getByText('This is a test account')).toBeVisible();
   await page.getByRole('button', { name: 'Payment received' }).first().click();
-  // A wrong tap is taken back, and the payment waits to be checked again.
-  await page.getByRole('button', { name: 'Undo' }).click();
+  // A wrong tap is taken back, and the payment waits to be checked again. The second tap finds no button.
+  const undo = page.getByRole('button', { name: 'Undo' });
+  await undo.click();
+  await expect(undo).toHaveCount(0, { timeout: 200 });
   await expect(page.getByText('Not paid after all')).toBeVisible();
   await expect(page.getByText('Payments to check')).toBeVisible();
   await page.getByRole('button', { name: 'Payment received' }).first().click();
@@ -576,6 +590,19 @@ test('an old browser that blocks storage still shows every page', async ({
   await old.getByRole('button', { name: 'Save as a picture' }).click();
   expect((await saved).suggestedFilename()).toBe('receipt-Bilal.png');
 
+  // Signing up cannot work here, so no account is made and no recovery code gets lost.
+  let sent = 0;
+  old.on('request', (r) => {
+    if (r.url().endsWith('/auth/register')) sent++;
+  });
+  await old.goto('/signup/');
+  await old.getByLabel('Your name').fill('Old Phone');
+  await old.getByLabel('Email').fill('old-phone@example.com');
+  await old.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await old.getByRole('button', { name: 'Sign up' }).click();
+  await expect(old.getByRole('alert')).toContainText('Allow cookies');
+  expect(sent).toBe(0);
+
   await pick(old, address, 'old@example.com');
   await old.getByRole('button', { name: /^Hold / }).click();
   await expect(
@@ -662,6 +689,82 @@ test('a forgotten password is replaced with the saved code, once', async ({
   );
 });
 
+test('the recovery code fits large letters, and a refused copy says so', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 280, height: 653 });
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'clipboard', { value: undefined })
+  );
+  await page.goto('/signup/');
+  await page.waitForLoadState('networkidle');
+  await page.getByLabel('Your name').fill('Large Letters');
+  await page.getByLabel('Email').fill(`large${Date.now()}@example.com`);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign up' }).click();
+  await page.getByRole('button', { name: 'Copy the code' }).click();
+  await expect(page.getByRole('alert')).toContainText('Could not copy');
+  await expect(page.getByRole('button', { name: /^I saved it/ })).toHaveClass(
+    /line/
+  );
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    )
+  ).toBeLessThanOrEqual(0);
+});
+
+test('settings left open on a phone do not bring back old ones', async ({
+  page,
+}) => {
+  const { email } = await makeCoach(page);
+  await page.goto('/app/#settings');
+  const teach = page.getByLabel('What you teach');
+  await expect(teach).toBeVisible();
+
+  // The same tutor on a computer.
+  const api = `http://localhost:${process.env.NEXUSHQ_API_PORT ?? 5000}/api`;
+  const login = await page.request.post(`${api}/auth/login`, {
+    data: { email, password: PASSWORD },
+  });
+  const headers = { Authorization: `Bearer ${(await login.json()).token}` };
+  const profile = async () =>
+    (await page.request.get(`${api}/coach/profile`, { headers })).json();
+  const change = await page.request.put(`${api}/coach/profile`, {
+    headers,
+    data: { ...(await profile()), payInstructions: 'Meezan Bank 0101' },
+  });
+  expect(change.status()).toBe(200);
+
+  // Typed while the calendar link is made: both stay.
+  await page.getByRole('button', { name: 'Make a calendar link' }).click();
+  await teach.fill('Physics for O Level');
+  await expect(page.getByLabel('Your calendar link')).toBeVisible();
+  await expect(teach).toHaveValue('Physics for O Level');
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await expect(page.getByText('Settings saved')).toBeVisible();
+  expect(await profile()).toMatchObject({
+    headline: 'Physics for O Level',
+    payInstructions: 'Meezan Bank 0101',
+  });
+  await expect(page.getByLabel(/payment details/)).toHaveValue(
+    'Meezan Bank 0101'
+  );
+
+  // The bottom menu fits a small phone with large letters.
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+  });
+  const menu = page.getByRole('navigation', { name: 'Your page' });
+  expect(
+    await menu.evaluate((nav) => nav.scrollWidth - nav.clientWidth)
+  ).toBeLessThanOrEqual(0);
+});
+
 test('a student books with only a WhatsApp number', async ({
   page,
   browser,
@@ -672,7 +775,8 @@ test('a student books with only a WhatsApp number', async ({
   await sam.getByLabel('WhatsApp number').fill('12345');
   await sam.getByRole('button', { name: /^Hold / }).click();
   await expect(sam.getByRole('alert')).toContainText('whole number');
-  await sam.getByLabel('WhatsApp number').fill('0300 1234567');
+  // Urdu digits and the invisible marks of a phone's contact list.
+  await sam.getByLabel('WhatsApp number').fill('\u202a۰۳۰۰.۱۲۳۴۵۶۷\u202c');
   await sam.getByRole('button', { name: /^Hold / }).click();
   await expect(
     sam.getByRole('heading', { name: /Your time is held/ })
@@ -732,7 +836,10 @@ test('one lesson on three days a week for four weeks', async ({ page }) => {
   for (const n of [1, 2, 4])
     await expect(page.getByLabel(name(n), { exact: true })).toBeChecked();
   await expect(page.getByLabel(name(0), { exact: true })).not.toBeChecked();
+  await date.fill('');
   await date.fill(first);
+  for (const n of [0, 2, 4])
+    await expect(page.getByLabel(name(n), { exact: true })).toBeChecked();
   await page.getByLabel('Already paid').check();
   await page.getByRole('button', { name: 'Add 12 lessons' }).click();
   const last = at(25).toLocaleDateString('en-GB', {

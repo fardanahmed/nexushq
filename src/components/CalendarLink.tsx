@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { API, api, messageOf, type Profile } from '../lib/api';
+import Copy from './Copy';
 
 // The tutor's lessons in the calendar app they already use. The API keeps only a hash of the link, so it shows once.
 export default function CalendarLink({
@@ -8,27 +9,27 @@ export default function CalendarLink({
   say,
 }: {
   profile: Profile;
-  saved: (p: Profile) => void;
+  saved: (part: Partial<Profile>) => void;
   say: (text: string) => void;
 }) {
-  const [link, setLink] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [made, setLink] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // Another tab or device may have stopped it.
+  const link = profile.hasCalendar ? made : '';
   const webcal = link.replace(/^https?:/, 'webcal:');
 
   async function send(method: 'POST' | 'DELETE') {
     setBusy(true);
     setError('');
-    setCopied(false);
     try {
       const answer = await api<{ path: string } | undefined>(
         '/coach/calendar',
         { method, signedIn: true }
       );
       setLink(answer ? `${API}/api${answer.path}` : '');
-      saved({ ...profile, hasCalendar: method === 'POST' });
+      saved({ hasCalendar: method === 'POST' });
       if (method === 'DELETE') say('The calendar link no longer works');
     } catch (e) {
       setError(messageOf(e));
@@ -63,18 +64,7 @@ export default function CalendarLink({
             <a className="btn line" href={webcal}>
               Add on an iPhone or Mac
             </a>
-            <button
-              className="link"
-              type="button"
-              onClick={() =>
-                navigator.clipboard.writeText(link).then(
-                  () => setCopied(true),
-                  () => setCopied(false)
-                )
-              }
-            >
-              {copied ? 'Copied' : 'Copy the link'}
-            </button>
+            <Copy text={link} label="Copy the link" className="link" />
           </div>
           <p>
             Google does this best on a computer. A new or moved lesson can take

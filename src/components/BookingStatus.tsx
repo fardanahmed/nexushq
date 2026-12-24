@@ -11,6 +11,7 @@ import {
   wholeNumbers,
   zoneName,
 } from '../lib/format';
+import Copy from './Copy';
 
 const heading = {
   held: 'Your time is held. Now pay.',
@@ -26,7 +27,6 @@ export default function BookingStatus({ token }: { token: string }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [asking, setAsking] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   const load = useCallback(
     () =>
@@ -169,21 +169,7 @@ export default function BookingStatus({ token }: { token: string }) {
           {b.payInstructions ? (
             <>
               <p className="pay">{wholeNumbers(b.payInstructions)}</p>
-              <button
-                className="btn line"
-                type="button"
-                onClick={() =>
-                  navigator.clipboard.writeText(b.payInstructions).then(
-                    () => setCopied(true),
-                    () =>
-                      setError(
-                        'Could not copy. Select the text and copy it by hand.'
-                      )
-                  )
-                }
-              >
-                {copied ? 'Copied' : 'Copy the payment details'}
-              </button>
+              <Copy text={b.payInstructions} label="Copy the payment details" />
             </>
           ) : (
             <p>

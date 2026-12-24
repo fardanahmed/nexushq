@@ -316,8 +316,6 @@ export default function BookingPage({ coach }: { coach: CoachPage }) {
                   }
                   required={!reach.email}
                   maxLength={30}
-                  pattern="[+\d \(\)\-]*"
-                  title="Numbers only"
                 />
               </label>
               <label style={{ marginTop: 0 }}>

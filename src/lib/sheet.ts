@@ -2,10 +2,9 @@ import type { CoachBooking, MonthlyStudent } from './api';
 import { owing } from './fees.ts';
 import { clock24, dateKey, statusText } from './format.ts';
 
-// A spreadsheet runs a cell that starts like this, and students type their own names.
+// A spreadsheet runs a cell that starts like this, and students type their own names. Some split cells at a semicolon.
 const cell = (value: string | number) => {
-  const text = String(value);
-  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  const safe = String(value).replace(/(^|;)(?=\s*[=+\-@])/g, "$1'");
   return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 };
 

@@ -358,6 +358,8 @@ export function AddLesson({
   const [name, setName] = useState(at.name ?? '');
   const [weeks, setWeeks] = useState(at.weeks ?? 1);
   const [date, setDate] = useState(at.date ?? dateKey(new Date(), tz));
+  // The field can be empty for a moment.
+  const first = useRef(date);
   // Days after the date, for a lesson on several days of the week.
   const [also, setAlso] = useState(() => (at.days ?? []).filter(Boolean));
   const count = weeks > 1 ? weeks * (also.length + 1) : 1;
@@ -456,13 +458,7 @@ export function AddLesson({
         </datalist>
         <label>
           WhatsApp number (optional)
-          <input
-            name="phone"
-            type="tel"
-            maxLength={30}
-            pattern="[+\d \(\)\-]*"
-            title="Numbers only"
-          />
+          <input name="phone" type="tel" maxLength={30} />
         </label>
         <label>
           Lesson
@@ -491,15 +487,17 @@ export function AddLesson({
               onChange={(e) => {
                 const to = e.target.value;
                 setDate(to);
+                if (!to) return;
                 // Tuesday stays Tuesday when the first day changes.
-                const moved = (Date.parse(to) - Date.parse(date)) / DAY;
-                if (Number.isInteger(moved))
-                  setAlso(
-                    also
-                      .map((n) => (((n - moved) % 7) + 7) % 7)
-                      .filter(Boolean)
-                      .sort()
-                  );
+                const moved =
+                  (Date.parse(to) - Date.parse(first.current)) / DAY;
+                first.current = to;
+                setAlso(
+                  also
+                    .map((n) => (((n - moved) % 7) + 7) % 7)
+                    .filter(Boolean)
+                    .sort()
+                );
               }}
               min={dateKey(new Date(), tz)}
               max={latest(tz)}
