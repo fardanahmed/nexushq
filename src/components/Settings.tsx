@@ -154,7 +154,9 @@ export default function Settings({ profile, saved, say, out }: Props) {
           </div>
         )}
       </form>
-      <Account email={profile.email} say={say} out={out} />
+      {!profile.demoUntil && (
+        <Account email={profile.email} say={say} out={out} />
+      )}
     </>
   );
 }

@@ -11,7 +11,7 @@ if (!coach) Astro.response.status = answer?.status === 404 ? 404 : 503;
 ---
 
 {coach ? (
-  <Layout title={`Book a time with ${coach.name}`} description={`${coach.headline || `Lessons with ${coach.name}`}. Pick a time and pay ${coach.name} directly.`} bare>
+  <Layout title={`Book a time with ${coach.name}`} description={`${coach.headline || `Lessons with ${coach.name}`}. Pick a time and pay ${coach.name} directly.`} noindex={coach.demo} bare>
     <div class="book-body"><BookingPage client:load coach={coach} /></div>
   </Layout>
 ) : (

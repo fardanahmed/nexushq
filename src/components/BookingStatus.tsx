@@ -87,6 +87,11 @@ export default function BookingStatus({ token }: { token: string }) {
 
   return (
     <div className="stack">
+      {b.coach.demo && (
+        <p className="note">
+          This is a test page with made-up data. Do not send money.
+        </p>
+      )}
       <h1>{heading[b.status]}</h1>
       {live && b.price > 0 && (
         <ol className="stages">

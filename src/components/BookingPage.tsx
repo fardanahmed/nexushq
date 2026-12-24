@@ -37,6 +37,7 @@ export default function BookingPage({ coach }: { coach: CoachPage }) {
   const [busy, setBusy] = useState(false);
   const [round, setRound] = useState(0);
   const form = useRef<HTMLFormElement>(null);
+  const lessons = useRef<HTMLDivElement>(null);
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   useEffect(() => {
@@ -49,6 +50,13 @@ export default function BookingPage({ coach }: { coach: CoachPage }) {
       keepalive: true,
     }).catch(() => undefined);
   }, [coach.slug]);
+
+  // On a slow phone a lesson can be tapped before this script runs. Nothing reports that tap, so look for it once.
+  useEffect(() => {
+    const boxes = lessons.current?.querySelectorAll('input') ?? [];
+    const early = [...boxes].findIndex((box) => box.checked);
+    if (early >= 0) setType(coach.sessionTypes[early]);
+  }, [coach.sessionTypes]);
 
   useEffect(() => {
     if (!type) return;
@@ -114,6 +122,11 @@ export default function BookingPage({ coach }: { coach: CoachPage }) {
 
   return (
     <div className="wrap page book">
+      {coach.demo && (
+        <p className="note">
+          This is a test page with made-up data. Do not send money.
+        </p>
+      )}
       <aside className="card">
         <div className="who">
           <span className="face" aria-hidden="true">
@@ -155,7 +168,7 @@ export default function BookingPage({ coach }: { coach: CoachPage }) {
           <fieldset className="card">
             <legend className="sr-only">Pick a lesson</legend>
             <h2 aria-hidden="true">Pick a lesson</h2>
-            <div className="choices">
+            <div className="choices" ref={lessons}>
               {coach.sessionTypes.map((t) => (
                 <label key={t._id} className="choice">
                   <input

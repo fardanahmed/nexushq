@@ -1,4 +1,5 @@
 ---
+import TryIt from '../components/TryIt.astro';
 import Layout from '../layouts/Layout.astro';
 import Timetable from '../components/Timetable';
 import { Image } from 'astro:assets';
@@ -59,7 +60,10 @@ const schema = {
       <div>
         <h1>Get paid before you teach.</h1>
         <p class="lede">NexusHQ is a booking page for tutors and coaches. Students pick a time and pay your JazzCash, Easypaisa or bank account. You confirm when the money is there.</p>
-        <a class="btn sun large" href="/signup/">Create your free page</a>
+        <div class="starts">
+          <a class="btn sun large" href="/signup/">Create your free page</a>
+          <TryIt class="btn large ghost" />
+        </div>
         <p class="free">Free while in beta. No card needed.</p>
       </div>
       <Timetable client:load />

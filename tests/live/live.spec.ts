@@ -43,3 +43,39 @@ test('files are cached, pages cannot be framed, visits are counted', async ({
   expect(counter.status()).toBe(200);
   expect(counter.headers()['content-type']).toContain('javascript');
 });
+
+// The whole way through, on a test account that deletes itself after a day.
+test('a student books, pays, and the tutor confirms', async ({
+  page,
+  browser,
+}) => {
+  await page.goto('/try/');
+  await page.getByRole('button', { name: 'Open a test account' }).click();
+  await expect(page.getByText('This is a test account')).toBeVisible();
+  await page.goto('/app/#settings');
+  const address = await page.getByLabel('Page address').inputValue();
+
+  const sam = await (await browser.newContext()).newPage();
+  await sam.goto(`/book/${address}/`);
+  await sam.getByRole('radio', { name: /Maths lesson/ }).check();
+  await sam.locator('.month input:not(:disabled)').last().check();
+  await sam.getByRole('radio', { name: /am|pm/ }).first().check();
+  await sam.getByLabel('Your name').fill('Live Check');
+  await sam.getByLabel('Email').fill('check@example.com');
+  await sam.getByRole('button', { name: /^Hold / }).click();
+  await sam.getByLabel(/Transaction ID/).fill('LIVE 0001');
+  await sam.getByRole('button', { name: 'I have paid' }).click();
+  await expect(
+    sam.getByRole('heading', { name: /being checked/ })
+  ).toBeVisible();
+
+  await page.goto('/app/');
+  await page
+    .locator('.check', { hasText: 'LIVE 0001' })
+    .getByRole('button', { name: 'Payment received' })
+    .click();
+  await sam.reload();
+  await expect(
+    sam.getByRole('heading', { name: 'You are booked' })
+  ).toBeVisible();
+});

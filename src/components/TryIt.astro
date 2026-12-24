@@ -1,0 +1,40 @@
+---
+// Opens a test account with made-up students. Someone who is signed in goes to their own lessons instead.
+interface Props {
+  class?: string;
+  label?: string;
+}
+const { class: look = 'btn', label = 'Look around first' } = Astro.props;
+---
+
+<button class={look} type="button" data-try>{label}</button>
+<p class="error" role="alert" hidden></p>
+
+<script>
+  import { api, messageOf, session, wake } from '../lib/api';
+
+  document.querySelectorAll<HTMLButtonElement>('[data-try]').forEach((button) => {
+    const error = button.nextElementSibling as HTMLElement;
+    const label = button.textContent;
+    const busy = (on: boolean) => {
+      button.disabled = on;
+      button.setAttribute('aria-busy', String(on));
+      button.textContent = on ? 'Opening a test account' : label;
+    };
+    button.addEventListener('pointerenter', wake, { once: true });
+    button.addEventListener('click', async () => {
+      error.hidden = true;
+      busy(true);
+      try {
+        if (!session.get()) session.set((await api<{ token: string }>('/auth/demo', { method: 'POST' })).token);
+        location.assign('/app/');
+      } catch (e) {
+        error.textContent = messageOf(e);
+        error.hidden = false;
+        busy(false);
+      }
+    });
+  });
+  // Back from the app, the browser may show this page as it was left: busy.
+  addEventListener('pageshow', (e) => e.persisted && location.reload());
+</script>
