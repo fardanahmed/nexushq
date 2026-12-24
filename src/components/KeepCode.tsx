@@ -32,6 +32,11 @@ export default function KeepCode({
         >
           Send it to myself on WhatsApp
         </a>
+      </div>
+      <p className="quiet">
+        WhatsApp opens your chats. Pick your own name, marked (You).
+      </p>
+      <div className="actions">
         <button
           className="btn line"
           type="button"
@@ -46,9 +51,6 @@ export default function KeepCode({
           {copied ? 'Copied' : 'Copy the code'}
         </button>
       </div>
-      <p className="quiet">
-        WhatsApp opens your chats. Pick your own name, marked (You).
-      </p>
       <button
         className={`btn wide ${saved ? '' : 'line'}`}
         type="button"

@@ -10,9 +10,11 @@ import {
   whatsapp,
 } from '../lib/format';
 import type { Actions, Data, Visits } from './App';
+import { ending } from '../lib/series';
 import { owing } from '../lib/fees';
 import { FeesDue } from './Fees';
 import { lessonPaid } from './LessonDialogs';
+import Alerts from './Alerts';
 import Icon from './Icon';
 import Share from './Share';
 
@@ -58,6 +60,10 @@ export default function Today({
     .filter((b) => Date.parse(b.start) + b.minutes * 60_000 > now.getTime())
     .slice(0, 6);
   const count = next.filter((b) => dateKey(b.start, tz) === today).length;
+  const over = ending(bookings, now, tz);
+  // Nothing to count yet: sharing the page is the one thing to do.
+  const fresh = !bookings.length && !monthly.length && !visits.length;
+  const offer = !profile.demoUntil && <Alerts offer />;
 
   return (
     <>
@@ -65,11 +71,13 @@ export default function Today({
         <div>
           <h1>{day(now, tz)}</h1>
           <p>
-            {count === 0
-              ? 'No more lessons today.'
-              : count === 1
-                ? 'One more lesson today.'
-                : `${count} more lessons today.`}
+            {!bookings.length
+              ? 'No lessons yet.'
+              : count === 0
+                ? 'No more lessons today.'
+                : count === 1
+                  ? 'One more lesson today.'
+                  : `${count} more lessons today.`}
           </p>
         </div>
         <button className="btn" type="button" onClick={() => add()}>
@@ -156,63 +164,92 @@ export default function Today({
             </section>
           ))}
         </section>
-        <dl className="tiles">
-          <div>
-            <dt>
-              Paid for{' '}
-              {new Intl.DateTimeFormat('en-GB', {
-                month: 'long',
-                timeZone: tz,
-              }).format(now)}
-            </dt>
-            <dd>
-              {total(
-                [
-                  ...bookings.filter(
-                    (b) =>
-                      b.status === 'confirmed' &&
-                      dateKey(b.start, tz).startsWith(month)
-                  ),
-                  ...monthly.flatMap((s) =>
-                    s.paid
-                      .filter((p) => p.month === month)
-                      .map((p) => ({ price: p.amount, currency: s.currency }))
-                  ),
-                ],
-                profile.currency
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Waiting for payment</dt>
-            <dd>
-              {total(
-                [
-                  ...live.filter((b) => b.status !== 'confirmed'),
-                  ...monthly.map((s) => ({
-                    price: s.fee * owing(s, today).length,
-                    currency: s.currency,
-                  })),
-                ],
-                profile.currency
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Lessons booked in 30 days</dt>
-            <dd>{bookings.filter((b) => b.createdAt > recent).length}</dd>
-          </div>
-          <div>
-            <dt>Page visits in 30 days</dt>
-            <dd>{visits.reduce((n, v) => n + v.count, 0)}</dd>
-          </div>
-        </dl>
+        {!fresh && (
+          <dl className="tiles">
+            <div>
+              <dt>
+                Paid for{' '}
+                {new Intl.DateTimeFormat('en-GB', {
+                  month: 'long',
+                  timeZone: tz,
+                }).format(now)}
+              </dt>
+              <dd>
+                {total(
+                  [
+                    ...bookings.filter(
+                      (b) =>
+                        b.status === 'confirmed' &&
+                        dateKey(b.start, tz).startsWith(month)
+                    ),
+                    ...monthly.flatMap((s) =>
+                      s.paid
+                        .filter((p) => p.month === month)
+                        .map((p) => ({ price: p.amount, currency: s.currency }))
+                    ),
+                  ],
+                  profile.currency
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Waiting for payment</dt>
+              <dd>
+                {total(
+                  [
+                    ...live.filter((b) => b.status !== 'confirmed'),
+                    ...monthly.map((s) => ({
+                      price: s.fee * owing(s, today).length,
+                      currency: s.currency,
+                    })),
+                  ],
+                  profile.currency
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Lessons booked in 30 days</dt>
+              <dd>{bookings.filter((b) => b.createdAt > recent).length}</dd>
+            </div>
+            <div>
+              <dt>Page visits in 30 days</dt>
+              <dd>{visits.reduce((n, v) => n + v.count, 0)}</dd>
+            </div>
+          </dl>
+        )}
         <div className="stack">
+          {!fresh && offer}
+          {over.length > 0 && (
+            <section className="card" aria-labelledby="ending">
+              <h2 id="ending">Weekly lessons ending soon</h2>
+              <ul className="rows">
+                {over.slice(0, 5).map((e) => (
+                  <li key={`${e.name} ${e.title}`} className="fee">
+                    <p>
+                      <b className="big">{e.name}</b>
+                      <br />
+                      {e.title}, last one on {day(e.last, tz)}
+                    </p>
+                    <div className="actions">
+                      <button
+                        className="btn line"
+                        type="button"
+                        onClick={() => add(e.next)}
+                      >
+                        Add more weeks
+                        <span className="sr-only"> for {e.name}</span>
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <section className="card">
             <h2>Your booking page</h2>
             <Share slug={profile.slug} />
           </section>
-          <Chart visits={visits} today={today} />
+          {fresh ? offer : <Chart visits={visits} today={today} />}
         </div>
       </div>
     </>

@@ -25,6 +25,9 @@ export default defineConfig({
         `connect-src 'self' ${api ? new URL(api).origin : ''}`,
         "img-src 'self' data: blob:",
         "form-action 'self'",
+        // On the booking pages this replaces the header from vercel.json, so what stands there is said again.
+        "base-uri 'self'",
+        "object-src 'none'",
       ],
       styleDirective: { resources: ["'self'", "'unsafe-inline'"] },
     },

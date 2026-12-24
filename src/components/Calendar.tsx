@@ -116,7 +116,7 @@ export default function Calendar({
           <button
             className="btn"
             type="button"
-            onClick={() => add(chosen < today ? today : chosen)}
+            onClick={() => add({ date: chosen < today ? today : chosen })}
           >
             <Icon name="plus" />
             Add a lesson
@@ -207,7 +207,7 @@ export default function Calendar({
                       disabled={past}
                       className={`slot ${windows.some((w) => minutes(w.start) < (h + 1) * 60 && minutes(w.end) > h * 60) ? '' : 'shut'}`}
                       aria-label={`Add a lesson, ${shortDay(d, 'UTC')} at ${hour(h)}`}
-                      onClick={() => add(key, clock)}
+                      onClick={() => add({ date: key, clock })}
                     />
                   );
                 })}
@@ -217,7 +217,7 @@ export default function Calendar({
                     <button
                       key={b._id}
                       type="button"
-                      className={`cal-item ${b.status}`}
+                      className={`cal-item ${b.status} ${b.minutes < 45 ? 'short' : ''}`}
                       style={{
                         top: `calc(var(--row) * ${(b.from - from * 60) / 60} + 1px)`,
                         height: `calc(var(--row) * ${b.minutes / 60} - 3px)`,
@@ -226,7 +226,7 @@ export default function Calendar({
                       onClick={() => open(b._id)}
                     >
                       <b>{b.client.name}</b>
-                      {b.minutes >= 45 && b.title}
+                      {b.minutes >= 45 && <span>{b.title}</span>}
                     </button>
                   ))}
               </div>
@@ -234,17 +234,19 @@ export default function Calendar({
           })}
         </div>
       </div>
-      <p className="key">
-        <span style={{ '--c': 'var(--leaf)' } as React.CSSProperties}>
-          Confirmed
-        </span>
-        <span style={{ '--c': 'var(--coral)' } as React.CSSProperties}>
-          Check the payment
-        </span>
-        <span style={{ '--c': 'var(--sun)' } as React.CSSProperties}>
-          Waiting for payment
-        </span>
-      </p>
+      {shown.length > 0 && (
+        <p className="key">
+          <span style={{ '--c': 'var(--leaf)' } as React.CSSProperties}>
+            Confirmed
+          </span>
+          <span style={{ '--c': 'var(--coral)' } as React.CSSProperties}>
+            Check the payment
+          </span>
+          <span style={{ '--c': 'var(--sun)' } as React.CSSProperties}>
+            Waiting for payment
+          </span>
+        </p>
+      )}
     </>
   );
 }

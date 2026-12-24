@@ -3,6 +3,6 @@ import Layout from '../layouts/Layout.astro';
 import App from '../components/App';
 ---
 
-<Layout title="Your lessons | NexusHQ" description="See your week, check payments and read your notes." noindex chrome={false}>
+<Layout title="Your lessons | NexusHQ" description="See your week, check payments and read your notes." noindex chrome={false} app>
   <App client:only="react" />
 </Layout>

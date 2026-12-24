@@ -20,6 +20,7 @@ import {
   tickable,
 } from '../lib/fees';
 import type { Actions, Data } from './App';
+import { lessonsIn } from '../lib/series';
 import { receiptText } from '../lib/receipt';
 import { Sheet } from './LessonDialogs';
 import Person from './Person';
@@ -150,14 +151,24 @@ export function FeesDue({
 export function Monthly({
   profile,
   monthly,
+  bookings,
   change,
-}: Pick<Data, 'profile' | 'monthly'> & Pick<Actions, 'change'>) {
+}: Pick<Data, 'profile' | 'monthly' | 'bookings'> & Pick<Actions, 'change'>) {
   const [open, setOpen] = useState('');
   const [receipt, setReceipt] = useState('');
   const today = dateKey(new Date(), profile.timeZone);
   const active = monthly.filter((s) => !s.ended);
   const chosen = active.find((s) => s._id === open);
   const payer = active.find((s) => s._id === receipt);
+  const lessons =
+    chosen &&
+    lessonsIn(
+      bookings,
+      chosen.name,
+      monthOf(today),
+      new Date(),
+      profile.timeZone
+    );
   return (
     <section className="card" aria-labelledby="monthly">
       <div className="between">
@@ -183,7 +194,8 @@ export function Monthly({
                 >
                   <Person
                     name={s.name}
-                    line={`${money(s.fee, s.currency)} a month, due on the ${ordinal(s.dueDay)}`}
+                    // Once it is late, the word beside it says more than the day.
+                    line={`${money(s.fee, s.currency)} a month${tone === 'held' ? '' : `, due on the ${ordinal(s.dueDay)}`}`}
                     word={text}
                     tone={tone}
                   />
@@ -203,6 +215,7 @@ export function Monthly({
         <Student
           key={open}
           s={chosen}
+          lessons={lessons}
           today={today}
           currency={chosen?.currency ?? profile.currency}
           change={change}
@@ -271,6 +284,7 @@ function MonthReceipt({
 
 function Student({
   s,
+  lessons,
   today,
   currency,
   change,
@@ -278,6 +292,7 @@ function Student({
   receipt,
 }: {
   s?: MonthlyStudent;
+  lessons?: { done: number; ahead: number };
   today: string;
   currency: string;
   change: Actions['change'];
@@ -309,6 +324,12 @@ function Student({
     <Sheet title={s ? s.name : 'Add a monthly student'} close={close}>
       {s && (
         <>
+          {lessons && lessons.done + lessons.ahead > 0 && (
+            <p>
+              Lessons in {monthName(now, today)}: {lessons.done} done
+              {lessons.ahead > 0 && `, ${lessons.ahead} to come`}
+            </p>
+          )}
           <fieldset>
             <legend>Months paid</legend>
             <small>A tick is saved straight away.</small>

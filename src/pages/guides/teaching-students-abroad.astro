@@ -1,7 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { changes, inKarachi, places } from '../../lib/abroad';
-import { day } from '../../lib/format';
+import { day, moment, time } from '../../lib/format';
 const title = 'Teaching students abroad from Pakistan';
 const schema = { '@context': 'https://schema.org', '@type': 'Article', headline: title, datePublished: '2026-12-24', author: { '@type': 'Person', name: 'Fardan Ahmed Khan', url: 'https://fardanahmed.github.io/' }, publisher: { '@type': 'Organization', name: 'NexusHQ' }, mainEntityOfPage: Astro.url.href };
 // From November on, the next year is the one to plan for.
@@ -11,6 +11,9 @@ const date = (iso: string) => day(iso, 'UTC').replace(/^\S+ /, '');
 const uk = changes('Europe/London', year);
 const us = changes('America/New_York', year);
 const hours = Array.from({ length: 15 }, (_, i) => i + 7);
+// Far enough apart that one night can hold more than one of them.
+const nights = [['The UK', 'Europe/London'], ['New York and Toronto', 'America/New_York'], ['California', 'America/Los_Angeles']];
+const night = (month: string, zone: string) => ['16:00', '19:00'].map((clock) => time(moment(month, clock, zone)!, 'Asia/Karachi')).join(' to ');
 const pad = (h: number) => `${String(h).padStart(2, '0')}:00`;
 ---
 
@@ -42,6 +45,13 @@ const pad = (h: number) => `${String(h).padStart(2, '0')}:00`;
     <p>The US and Canada change before the UK and Europe in spring. From {date(us[0])} to {date(uk[0])}, only your students in America have moved.</p>
     <p>Rules can change. <a href="https://news.gov.bc.ca/releases/2026AG0013-000209">Vancouver stopped changing its clocks in 2026</a>, and a bill to do the same is before the US Senate. Look at the date again in February. (Written in December 2026.)</p>
 
+    <h2>Plan your night</h2>
+    <p>Quran teachers and school tutors often see the same child three to five days a week, after school. When it is 4 to 7 pm for the child, it is this time for you:</p>
+    <ul>
+      {nights.map(([name, zone]) => <li><b>{name}:</b> {night(months[0], zone)} in winter, {night(months[1], zone)} in summer</li>)}
+    </ul>
+    <p>Families in the UK come first and families in America after them, so one night can hold both. Plan your days off on your own calendar: Friday evening in America is already Saturday for you.</p>
+
     <h2>Follow the student's clock</h2>
     <p>A child's lesson sits between school and dinner. If you keep their time, nothing changes for the family, and your own lesson moves by an hour. Look at your week before you agree: two students can land on the same hour.</p>
     <p>Tell the parents two weeks before:</p>
@@ -61,7 +71,7 @@ const pad = (h: number) => `${String(h).padStart(2, '0')}:00`;
     </ul>
 
     <h2>How NexusHQ helps</h2>
-    <p>Students see every time on their own clock. A weekly lesson can follow the clock in London or New York. A monthly student can pay in pounds or dollars next to your students at home, and the receipt shows the same currency.</p>
+    <p>Students see every time on their own clock. A weekly lesson can follow the clock in London or New York, on one day or on several days a week. A monthly student can pay in pounds or dollars next to your students at home, and the receipt shows the same currency.</p>
     <p><a class="btn" href="/try/">Look around first</a></p>
   </article>
 </Layout>

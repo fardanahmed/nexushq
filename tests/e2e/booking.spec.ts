@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Browser, type Page } from '@playwright/test';
+import { createECDH } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { changes } from '../../src/lib/abroad';
 
@@ -31,7 +32,7 @@ async function makeCoach(page: Page) {
   await expect(
     page.getByRole('heading', { name: 'Your page is ready' })
   ).toBeVisible();
-  await page.getByRole('link', { name: 'Go to your lessons' }).click();
+  await page.getByRole('link', { name: 'Open my app' }).click();
   await expect(
     page.getByRole('heading', { name: 'Next lessons' })
   ).toBeVisible();
@@ -190,7 +191,7 @@ test('the tutor adds a weekly lesson, moves one and takes a day off', async ({
   await page.getByLabel('Time', { exact: true }).fill('17:00');
   await page.getByLabel('Repeat').selectOption('4');
   await page.getByRole('button', { name: 'Add 4 lessons' }).click();
-  const some = page.getByRole('dialog', { name: 'Some weeks were not free' });
+  const some = page.getByRole('dialog', { name: 'Some times were not free' });
   await expect(some.getByRole('listitem')).toHaveCount(2);
   await expect(some.getByRole('listitem').first()).toContainText('5:00 pm');
   await some.getByRole('button', { name: 'Done' }).click();
@@ -368,6 +369,11 @@ test('a visitor opens a test account, checks a payment and books a time', async 
   await page.getByRole('button', { name: 'Look around first' }).click();
   await expect(page.getByText('This is a test account')).toBeVisible();
   await page.getByRole('button', { name: 'Payment received' }).first().click();
+  // A wrong tap is taken back, and the payment waits to be checked again.
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('Not paid after all')).toBeVisible();
+  await expect(page.getByText('Payments to check')).toBeVisible();
+  await page.getByRole('button', { name: 'Payment received' }).first().click();
   await expect(page.getByText('Payments to check')).toBeHidden();
 
   await page.goto('/app/#settings');
@@ -425,6 +431,16 @@ test('what someone taps or types before the script is ready still counts', async
   signUpReady();
   await expect(page.getByText('nexushq.tech/book/bilal-ahmed')).toBeVisible();
   await expect(page.getByLabel('Your name')).toHaveValue('Bilal Ahmed');
+
+  const logInReady = await hold('Gate');
+  await page.goto('/login/', { waitUntil: 'commit' });
+  await page.getByLabel('Email').fill('nobody@example.com');
+  await page.getByLabel('Password', { exact: true }).fill('not-a-password');
+  await page.waitForLoadState('domcontentloaded');
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page).toHaveURL(/login/);
+  logInReady();
+  await expect(page.getByRole('alert')).toHaveText('Invalid email or password');
 });
 
 test('a visitor makes a fee receipt, and what was typed early stays', async ({
@@ -568,7 +584,7 @@ test('a student in London keeps the hour and pays in pounds', async ({
   await page.getByLabel('Repeat').selectOption('4');
   await page.getByLabel(/When clocks change/).selectOption('Europe/London');
   await page.getByRole('button', { name: 'Add 4 lessons' }).click();
-  await expect(page.getByText('Amelia is on your calendar')).toBeVisible();
+  await expect(page.getByText('4 lessons added for Amelia')).toBeVisible();
 
   await page.getByRole('link', { name: 'Students' }).click();
   await page.getByRole('button', { name: 'Add a monthly student' }).click();
@@ -668,4 +684,207 @@ test('on a phone an empty day says so and leads to the next lesson', async ({
   await page.locator('.cal-empty').getByRole('button').click();
   await expect(page.getByRole('button', { name: /^Noor, / })).toBeVisible();
   await expect(page.getByText(/^No lessons on/)).toHaveCount(0);
+});
+
+test('one lesson on three days a week for four weeks', async ({ page }) => {
+  await makeCoach(page);
+  const at = (n: number) => new Date(Date.now() + (9 + n) * 86_400_000);
+  const name = (n: number) =>
+    at(n).toLocaleDateString('en-GB', {
+      weekday: 'long',
+      timeZone: 'Asia/Karachi',
+    });
+  await page.getByRole('button', { name: 'Add a lesson', exact: true }).click();
+  await page.getByLabel('Student', { exact: true }).fill('Zoya');
+  await page
+    .getByLabel('Date', { exact: true })
+    .fill(at(0).toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' }));
+  await page.getByLabel('Time', { exact: true }).fill('17:00');
+  await page.getByLabel('Repeat').selectOption('4');
+  await expect(page.getByLabel(name(0), { exact: true })).toBeChecked();
+  for (const n of [4, 2])
+    await page.getByLabel(name(n), { exact: true }).check();
+  // Another first day keeps the other days as they were chosen.
+  const date = page.getByLabel('Date', { exact: true });
+  const first = await date.inputValue();
+  await date.fill(
+    at(1).toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' })
+  );
+  for (const n of [1, 2, 4])
+    await expect(page.getByLabel(name(n), { exact: true })).toBeChecked();
+  await expect(page.getByLabel(name(0), { exact: true })).not.toBeChecked();
+  await date.fill(first);
+  await page.getByLabel('Already paid').check();
+  await page.getByRole('button', { name: 'Add 12 lessons' }).click();
+  const last = at(25).toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'Asia/Karachi',
+  });
+  await expect(
+    page.getByText(`12 lessons added for Zoya, the last on ${last}`)
+  ).toBeVisible();
+  await page.goto('/app/#students');
+  await expect(page.locator('.person', { hasText: 'Zoya' })).toContainText(
+    '12 lessons'
+  );
+});
+
+// Browsers in tests have no push service, so this plays its part.
+const pushService = (p256dh: string) => {
+  let asked = false;
+  Object.defineProperty(Notification, 'permission', {
+    get: () => (asked || sessionStorage.push ? 'granted' : 'default'),
+  });
+  Notification.requestPermission = async () => {
+    asked = true;
+    return 'granted';
+  };
+  const bytes = (key: string) =>
+    Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (c) =>
+      c.charCodeAt(0)
+    ).buffer;
+  const subscription = () => ({
+    endpoint: sessionStorage.push,
+    options: { applicationServerKey: bytes(sessionStorage.pushKey) },
+    toJSON: () => ({
+      endpoint: sessionStorage.push,
+      keys: { p256dh, auth: 'a'.repeat(22) },
+    }),
+    unsubscribe: async () => {
+      sessionStorage.removeItem('push');
+      return true;
+    },
+  });
+  Object.assign(PushManager.prototype, {
+    subscribe: async (o: { applicationServerKey: string }) => {
+      sessionStorage.pushKey = o.applicationServerKey;
+      sessionStorage.push = `https://fcm.googleapis.com/fcm/send/test-${crypto.randomUUID()}`;
+      return subscription();
+    },
+    getSubscription: async () => (sessionStorage.push ? subscription() : null),
+  });
+};
+
+test('a tutor turns notifications on, and logging out turns them off', async ({
+  page,
+}) => {
+  const calls: string[] = [];
+  page.on('response', (r) => {
+    const method = r.request().method();
+    if (r.url().endsWith('/api/coach/push') && method !== 'OPTIONS')
+      calls.push(`${method} ${r.status()}`);
+  });
+  const device = () => page.evaluate(() => sessionStorage.push as string);
+  const heard = async (...news: string[]) => {
+    await expect.poll(() => calls).toEqual(news);
+    calls.length = 0;
+  };
+  const pair = createECDH('prime256v1');
+  await page.addInitScript(
+    pushService,
+    pair.generateKeys().toString('base64url')
+  );
+  await makeCoach(page);
+  await expect(page.getByText('No lessons yet.')).toBeVisible();
+  await expect(page.locator('.tiles')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Turn on notifications' }).click();
+  await expect(page.locator('.offer')).toHaveCount(0);
+  await heard('GET 200', 'POST 204');
+  const first = await device();
+
+  // The API hears of this device again each time the app opens.
+  await page.reload();
+  await heard('GET 200', 'POST 204');
+  expect(await device()).toBe(first);
+
+  // A subscription for an older key is replaced.
+  await page.evaluate(() => (sessionStorage.pushKey = 'B'.repeat(87)));
+  await page.goto('/app/#settings');
+  await page.reload();
+  await heard('GET 200', 'POST 204');
+  expect(await device()).not.toBe(first);
+
+  // A new password forgets every device. The one in use comes back at once.
+  await page.getByRole('button', { name: 'Change the password' }).click();
+  await page.getByLabel('Your current password').fill(PASSWORD);
+  await page.getByLabel(/^New password/).fill('another-one-2');
+  await page.getByRole('button', { name: 'Change the password' }).click();
+  await heard('GET 200', 'POST 204');
+
+  await expect(page.getByText('This device tells you when')).toBeVisible();
+  await page.getByRole('button', { name: 'Log out' }).first().click();
+  await expect(page).toHaveURL(/login/);
+  await heard('DELETE 204');
+  expect(await device()).toBeUndefined();
+});
+
+test('an iPhone is told to add the app to the Home Screen first', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', { get: () => 'iPhone' });
+    Reflect.deleteProperty(window, 'PushManager');
+  });
+  await makeCoach(page);
+  await expect(page.getByText('Add to Home Screen')).toBeVisible();
+  await page.getByRole('button', { name: 'Not now' }).click();
+  await page.reload();
+  await expect(page.getByText('No lessons yet.')).toBeVisible();
+  await expect(page.getByText('Add to Home Screen')).toHaveCount(0);
+  await page.goto('/app/#settings');
+  await expect(page.getByText('Add to Home Screen')).toBeVisible();
+});
+
+test('a push message shows the lesson and opens only our own pages', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/login/');
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.register('/sw.js');
+    await navigator.serviceWorker.ready;
+  });
+  const worker = context.serviceWorkers()[0];
+  const shown = await worker.evaluate(async () => {
+    const sw = self as unknown as {
+      registration: { showNotification: unknown };
+      clients: { openWindow: unknown };
+      dispatchEvent: (e: Event) => void;
+    };
+    const seen: unknown[] = [];
+    sw.registration.showNotification = async (
+      title: string,
+      { body, tag }: { body: string; tag?: string }
+    ) => seen.push([title, body, tag]);
+    sw.clients.openWindow = async (url: string) => seen.push(url);
+    const push = (data: string) =>
+      sw.dispatchEvent(
+        Object.assign(new Event('push'), {
+          data: { json: () => JSON.parse(data) },
+          waitUntil: () => {},
+        })
+      );
+    const tap = (url?: string) =>
+      sw.dispatchEvent(
+        Object.assign(new Event('notificationclick'), {
+          notification: { close: () => {}, data: { url } },
+          waitUntil: () => {},
+        })
+      );
+    push('{"title":"New booking","body":"Sana, Maths","tag":"b1"}');
+    push('not json');
+    tap('/app/#students');
+    tap('https://example.com/app/');
+    await new Promise((done) => setTimeout(done, 300));
+    return seen;
+  });
+  const { origin } = new URL(page.url());
+  expect(shown).toEqual([
+    ['New booking', 'Sana, Maths', 'b1'],
+    ['NexusHQ', 'Something changed on your calendar.', undefined],
+    `${origin}/app/#students`,
+    origin,
+  ]);
 });

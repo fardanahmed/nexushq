@@ -10,8 +10,14 @@ export default function Share({ slug }: { slug: string }) {
         <a href={url}>{url.replace(/^https?:\/\/(www\.)?/, '')}</a>
       </p>
       <div className="actions">
-        <button
+        <a
           className="btn"
+          href={whatsapp(`Book a lesson with me here: ${url}`)}
+        >
+          Share on WhatsApp
+        </a>
+        <button
+          className="btn line"
           type="button"
           onClick={() =>
             navigator.clipboard.writeText(url).then(
@@ -22,12 +28,6 @@ export default function Share({ slug }: { slug: string }) {
         >
           {copied ? 'Copied' : 'Copy the link'}
         </button>
-        <a
-          className="btn line"
-          href={whatsapp(`Book a lesson with me here: ${url}`)}
-        >
-          Share on WhatsApp
-        </a>
       </div>
     </div>
   );

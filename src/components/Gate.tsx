@@ -33,6 +33,7 @@ export default function Gate({ page }: { page: keyof typeof words }) {
   const { title, button, busy: wait, path, to } = words[page];
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
+  const form = useRef<HTMLFormElement>(null);
   const typed = useRef<HTMLInputElement>(null);
   const [show, setShow] = useState(false);
   const [error, setError] = useState('');
@@ -43,6 +44,8 @@ export default function Gate({ page }: { page: keyof typeof words }) {
     else wake();
     // Keep a name that was typed before this script was ready.
     if (typed.current?.value) setName(typed.current.value);
+    // The same for a tap on the button, see EarlyTap.
+    if (form.current?.dataset.tapped === '') form.current.requestSubmit();
   }, []);
 
   async function submit(e: React.SyntheticEvent<HTMLFormElement>) {
@@ -91,7 +94,12 @@ export default function Gate({ page }: { page: keyof typeof words }) {
 
   return (
     <div className="gate">
-      <form className="gate-form stack" onSubmit={submit} method="post">
+      <form
+        ref={form}
+        className="gate-form stack"
+        onSubmit={submit}
+        method="post"
+      >
         <div>
           <h1>{title}</h1>
           <p style={{ marginTop: '0.5rem' }}>

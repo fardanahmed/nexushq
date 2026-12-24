@@ -127,7 +127,7 @@ export default function Setup() {
         </div>
         <p>
           <a className="btn line" href="/app/">
-            Go to your lessons
+            Open my app
           </a>
         </p>
       </div>

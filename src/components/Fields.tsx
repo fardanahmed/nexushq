@@ -1,5 +1,5 @@
 import type { OpenWindow, Profile, SessionType } from '../lib/api';
-import { currencies as common } from '../lib/format';
+import { currencies as common, zoneWords } from '../lib/format';
 
 // The same fields are used while setting up and later in Settings.
 export interface FieldProps {
@@ -210,7 +210,9 @@ export function Hours({ p, set }: FieldProps) {
           {(zones.includes(p.timeZone) ? zones : [p.timeZone, ...zones]).map(
             (z) => (
               <option key={z} value={z}>
-                {z.replace(/_/g, ' ')}
+                {z === p.timeZone
+                  ? `${zoneWords(new Date().toISOString(), z)} (${z})`
+                  : z.replace(/_/g, ' ')}
               </option>
             )
           )}
