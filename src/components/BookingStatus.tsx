@@ -9,20 +9,20 @@ import {
   whatsapp,
   zoneName,
 } from '../lib/format';
-import Stroke from './Stroke';
 
 const heading = {
-  held: 'Your time is pencilled in',
-  sent: 'Payment sent, waiting for a check',
+  held: 'Your time is held. Now pay.',
+  sent: 'Thanks. Your payment is being checked.',
   confirmed: 'You are booked',
   cancelled: 'This booking is cancelled',
   expired: 'This booking ran out',
 };
+const reached = { held: 1, sent: 2, confirmed: 3, cancelled: 0, expired: 0 };
 
 export default function BookingStatus({ token }: { token: string }) {
   const [b, setB] = useState<ClientBooking | null>(null);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState('');
   const [asking, setAsking] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -33,30 +33,37 @@ export default function BookingStatus({ token }: { token: string }) {
       ),
     [token]
   );
+  const waiting = b?.status === 'held' || b?.status === 'sent';
   useEffect(() => {
     void load();
-    // Coming back from the banking app shows the latest state.
+  }, [load]);
+  useEffect(() => {
+    if (!waiting) return;
+    // Coming back from the banking app, or waiting here, shows the latest state.
     const seen = () => {
       if (!document.hidden) void load();
     };
+    const timer = setInterval(seen, 30_000);
     document.addEventListener('visibilitychange', seen);
-    return () => document.removeEventListener('visibilitychange', seen);
-  }, [load]);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', seen);
+    };
+  }, [load, waiting]);
 
-  async function send(path: string, body?: unknown) {
-    setBusy(true);
+  async function send(path: string, body: unknown = {}) {
+    setBusy(path);
     setError('');
+    let failed = '';
     try {
-      await api(`/bookings/${token}/${path}`, {
-        method: 'POST',
-        body: body ?? {},
-      });
+      await api(`/bookings/${token}/${path}`, { method: 'POST', body });
       setAsking(false);
     } catch (e) {
-      setError(messageOf(e));
+      failed = messageOf(e);
     }
     await load();
-    setBusy(false);
+    if (failed) setError(failed);
+    setBusy('');
   }
 
   if (!b)
@@ -65,38 +72,80 @@ export default function BookingStatus({ token }: { token: string }) {
         {error}
       </p>
     ) : (
-      <p role="status">Opening your booking.</p>
+      <div className="stack">
+        <p role="status" className="sr-only">
+          Opening your booking
+        </p>
+        <div className="skeleton" />
+        <div className="skeleton" style={{ height: '14rem' }} />
+      </div>
     );
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const live =
-    b.status === 'held' || b.status === 'sent' || b.status === 'confirmed';
-  const summary = `${b.title} with ${b.coach.name}, ${day(b.start)} at ${time(b.start)}`;
+  const live = waiting || b.status === 'confirmed';
+  const at = reached[b.status];
 
   return (
     <div className="stack">
       <h1>{heading[b.status]}</h1>
-      <div
-        className={`ticket ${b.status === 'confirmed' ? 'is-ink' : ''} ${live ? '' : 'is-off'}`}
-      >
-        <div className="block">
-          <Stroke ink={b.status === 'confirmed'} />
-        </div>
-        <div>
-          <p className="big">
-            {day(b.start)}, {time(b.start)}
-          </p>
-          <p>
-            {b.title} with {b.coach.name}
-          </p>
-          <p>
-            {length(b.minutes)}, {money(b.price, b.currency)}
-          </p>
-          <p className="quiet">Shown in your time zone ({zoneName(zone)}).</p>
-        </div>
+      {live && b.price > 0 && (
+        <ol className="stages">
+          {['Time held', 'Payment sent', 'Confirmed'].map((s, i) => (
+            <li
+              key={s}
+              className={i < at ? 'done' : i === at ? 'now' : ''}
+              aria-current={i === at ? 'step' : undefined}
+            >
+              {s}
+              {i < at && <span className="sr-only">, done</span>}
+            </li>
+          ))}
+        </ol>
+      )}
+      <div className="card">
+        <p
+          className="big"
+          style={live ? undefined : { textDecoration: 'line-through' }}
+        >
+          {day(b.start)}, {time(b.start)}
+        </p>
+        <p style={{ marginTop: '0.25rem' }}>
+          {b.title} with {b.coach.name}, {length(b.minutes)},{' '}
+          {money(b.price, b.currency)}
+        </p>
+        <p className="quiet" style={{ marginTop: '0.25rem' }}>
+          Shown in your time zone ({zoneName(zone)}).
+        </p>
+        {b.status === 'confirmed' && (
+          <div className="actions">
+            {b.meetingLink ? (
+              <a className="btn" href={b.meetingLink}>
+                Join the lesson
+              </a>
+            ) : (
+              <p>{b.coach.name} will send you the meeting link.</p>
+            )}
+            <a
+              className="btn line"
+              href={googleCalendar({
+                title: `${b.title} with ${b.coach.name}`,
+                start: b.start,
+                minutes: b.minutes,
+                details: b.meetingLink,
+              })}
+            >
+              Add to Google Calendar
+            </a>
+          </div>
+        )}
+        {!live && (
+          <a className="btn" href={`/book/${b.coach.slug}/`}>
+            Pick a new time
+          </a>
+        )}
       </div>
 
-      {(b.status === 'held' || b.status === 'sent') && (
-        <section className="stack">
+      {waiting && (
+        <section className="card">
           <h2>
             {b.status === 'held'
               ? `Pay ${money(b.price, b.currency)}`
@@ -137,7 +186,11 @@ export default function BookingStatus({ token }: { token: string }) {
             }}
           >
             <label>
-              Transaction ID or reference
+              Transaction ID
+              <small>
+                Copy it from your app after you pay. {b.coach.name} uses it to
+                find your payment.
+              </small>
               <input
                 key={b.reference}
                 name="reference"
@@ -148,59 +201,53 @@ export default function BookingStatus({ token }: { token: string }) {
                 autoComplete="off"
               />
             </label>
-            <button className="btn" disabled={busy}>
-              {b.status === 'held' ? 'I have paid' : 'Correct the reference'}
+            <button
+              className="btn"
+              disabled={!!busy}
+              aria-busy={busy === 'payment'}
+            >
+              {b.status === 'held' ? 'I have paid' : 'Correct the ID'}
             </button>
           </form>
-          <p>
-            {b.status === 'held'
-              ? `Pay before ${day(b.holdUntil!)}, ${time(b.holdUntil!)}. After that the time opens for others.`
-              : `${b.coach.name} checks their account and confirms. Your time stays held until then. Keep this page's link to see the answer.`}
-          </p>
+          {b.status === 'held' && b.holdUntil && (
+            <p>
+              Pay before{' '}
+              <b>
+                {day(b.holdUntil)}, {time(b.holdUntil)}
+              </b>
+              . After that the time opens for others.
+            </p>
+          )}
+          {b.status === 'sent' && (
+            <p>
+              Your time stays held until {b.coach.name} answers. This page
+              updates by itself.
+            </p>
+          )}
         </section>
       )}
 
-      {b.status === 'confirmed' && (
-        <div className="actions">
-          {b.meetingLink ? (
-            <a className="btn" href={b.meetingLink}>
-              Join the session
-            </a>
-          ) : (
-            <p>{b.coach.name} will send you the meeting link.</p>
-          )}
-          <a
-            className="btn line"
-            href={googleCalendar({
-              title: `${b.title} with ${b.coach.name}`,
-              start: b.start,
-              minutes: b.minutes,
-              details: b.meetingLink,
-            })}
-          >
-            Add to Google Calendar
-          </a>
-        </div>
-      )}
-
-      {!live && (
-        <p>
-          <a className="btn" href={`/book/${b.coach.slug}/`}>
-            Pick a new time
-          </a>
-        </p>
-      )}
       {live && (
         <p>
-          <a href={whatsapp(`${summary}: ${location.href}`)}>
+          <a
+            href={whatsapp(
+              `${b.title} with ${b.coach.name}, ${day(b.start)} at ${time(b.start)}: ${location.href}`
+            )}
+          >
             Save this page to WhatsApp
           </a>
+          , so you can open it again.
+        </p>
+      )}
+      {error && (
+        <p className="error" role="alert">
+          {error}
         </p>
       )}
       {live &&
         new Date(b.start) > new Date() &&
         (asking ? (
-          <div className="ask">
+          <div className="card">
             <p>
               Cancel this booking?{' '}
               {b.price > 0 &&
@@ -210,7 +257,8 @@ export default function BookingStatus({ token }: { token: string }) {
               <button
                 className="btn danger"
                 type="button"
-                disabled={busy}
+                disabled={!!busy}
+                aria-busy={busy === 'cancel'}
                 onClick={() => send('cancel')}
               >
                 Cancel the booking
@@ -225,21 +273,15 @@ export default function BookingStatus({ token }: { token: string }) {
             </div>
           </div>
         ) : (
-          <p>
-            <button
-              className="link"
-              type="button"
-              onClick={() => setAsking(true)}
-            >
-              Cancel this booking
-            </button>
-          </p>
+          <button
+            className="link"
+            style={{ justifySelf: 'start' }}
+            type="button"
+            onClick={() => setAsking(true)}
+          >
+            Cancel this booking
+          </button>
         ))}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
     </div>
   );
 }

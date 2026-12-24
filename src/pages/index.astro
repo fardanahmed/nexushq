@@ -1,18 +1,39 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Demo from '../components/Demo';
+import Timetable from '../components/Timetable';
 import { Image } from 'astro:assets';
-import student from '../assets/student-page.png';
-import week from '../assets/tutor-week.png';
+import wide from '../assets/app-wide.png';
+import phone from '../assets/app-phone.png';
 
 const questions = [
   { q: 'What does it cost?', a: 'Nothing. NexusHQ is in beta and has no paid plan yet.' },
   { q: 'What if someone books and never pays?', a: 'The time is held for the number of hours you choose, 24 to start with. Then it opens again by itself.' },
   { q: 'Can two students book the same time?', a: 'No. The second one is told that the time is taken and sees what is still free.' },
-  { q: 'How do I know a payment is real?', a: 'Look for the reference in your own bank or wallet app before you confirm. Do not go by a screenshot, because those are easy to fake.' },
-  { q: 'Does it send emails or reminders?', a: 'Not yet. Your student keeps a link to their booking, and you can send it to them on WhatsApp from your diary.' },
+  { q: 'How do I know a payment is real?', a: 'Look for the transaction ID in your own bank or wallet app before you confirm. Do not go by a screenshot, because those are easy to fake.' },
+  { q: 'Do my students need an account?', a: 'No. They open your link, pick a time and pay. They keep a private link to their booking.' },
+  { q: 'Does it send emails or reminders?', a: 'Not yet. You can send a student their booking on WhatsApp with one tap.' },
   { q: 'Does it work outside Pakistan?', a: 'Yes. You write your own payment details and choose your currency and time zone. Students see every time in their own time zone.' },
 ];
+const chat: [string, boolean][] = [
+  ['Is Tuesday 5 pm free?', false],
+  ['Sorry, someone has it. 6?', true],
+  ['6 is ok. How do I pay?', false],
+  ['JazzCash 0300 0000000', true],
+  ['Sent, see screenshot', false],
+  ['Checking...', true],
+  ['Sir is it confirmed?', false],
+];
+const points = [
+  { h: 'See what you earned', p: 'Paid lessons this month, and the money still to come.' },
+  { h: 'Repeat a weekly lesson', p: 'Add the same student for up to 12 weeks at once.' },
+  { h: 'Know what your link does', p: 'Count page visits and bookings, day by day.' },
+  { h: 'Keep notes', p: 'Write what you covered. Only you can read it.' },
+];
+const icons = {
+  person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-6 8-6s7 2 8 6',
+  phone: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2',
+  wallet: 'M4 7h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7zm0 0 11-3v3M16 13h.01',
+};
 const schema = {
   '@context': 'https://schema.org',
   '@graph': [
@@ -35,50 +56,99 @@ const schema = {
   <section class="hero">
     <div class="wrap">
       <div>
-        <h1>Pencilled in until they pay.</h1>
-        <p class="lede">NexusHQ is a booking page for tutors and coaches paid by bank transfer, JazzCash or Easypaisa. You confirm each session once the money is in your account.</p>
-        <a class="btn" href="/app/#new">Make your booking page</a>
-        <p class="small">Free while NexusHQ is in beta.</p>
+        <h1>Get paid before you teach.</h1>
+        <p class="lede">NexusHQ is a booking page for tutors and coaches. Students pick a time and pay your JazzCash, Easypaisa or bank account. You confirm when the money is there.</p>
+        <a class="btn sun large" href="/signup/">Create your free page</a>
+        <p class="free">Free while in beta. No card needed.</p>
       </div>
-      <Demo client:load />
+      <Timetable client:load />
+    </div>
+  </section>
+
+  <section class="band mist">
+    <div class="wrap split">
+      <div>
+        <h2>You shouldn't need seven messages to book one lesson</h2>
+        <p>Asking what is free, sending your number, waiting for a screenshot, checking the app. Then the same again with the next student.</p>
+        <p style="margin-top:1rem">With NexusHQ you send one link. The rest happens on the page.</p>
+      </div>
+      <ul class="chat" aria-label="An example chat between a tutor and a student">
+        {chat.map(([text, me]) => <li class={me ? 'me' : undefined}>{text}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="band" id="how">
+    <div class="wrap">
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li>
+          <div class="peek" aria-hidden="true">
+            <div class="sheet">
+              <p class="big">Tuesday 5 January</p>
+              <div class="mini-times"><span>4:00 pm</span><span class="off">5:00 pm</span><span class="on">6:00 pm</span><span>7:00 pm</span><span class="off">8:00 pm</span><span>9:00 pm</span></div>
+              <span class="btn wide">Hold 6:00 pm</span>
+            </div>
+          </div>
+          <div><h3>1. Your student picks a time</h3><p>They see only the times you have free, on any phone, with no account.</p></div>
+        </li>
+        <li>
+          <div class="peek is-sun" aria-hidden="true">
+            <div class="sheet">
+              <p class="big">Pay PKR 2,500</p>
+              <p class="pay" style="font-size:1rem">{'JazzCash: 0300 0000000\nName: Ayesha Khan'}</p>
+              <div class="affix" style="margin:0;padding-block:.5625rem"><span>ID 4471 9203</span></div>
+              <span class="btn wide">I have paid</span>
+            </div>
+          </div>
+          <div><h3>2. They pay you directly</h3><p>The money goes to your own account. They type in the transaction ID, and the time stays theirs.</p></div>
+        </li>
+        <li>
+          <div class="peek is-leaf" aria-hidden="true">
+            <div class="sheet">
+              <span class="pill sent">Check the payment</span>
+              <div><p class="big">Sam, PKR 2,500</p><p>ID 4471 9203</p></div>
+              <span class="btn paid wide">Payment received</span>
+            </div>
+          </div>
+          <div><h3>3. You check and confirm</h3><p>Find the ID in your app and press one button. Your student gets the meeting link.</p></div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="band mist">
+    <div class="wrap">
+      <h2>Your lessons, students and money in one place</h2>
+      <p>Open it on your phone between lessons. Payments to check are always at the top.</p>
+      <div style="margin-top:2.5rem">
+        <Image class="shot shot-wide" src={wide} alt="The NexusHQ home screen for a tutor: money received, a payment to check, the next lessons and page visits" widths={[720, 1184, 2368]} sizes="(min-width: 78rem) 74rem, 90vw" />
+        <Image class="shot shot-phone" src={phone} alt="The same home screen on a phone" widths={[320, 640]} sizes="20rem" />
+      </div>
+      <ul class="points">
+        {points.map(({ h, p }) => <li><h3>{h}</h3><p>{p}</p></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="band deep">
+    <div class="wrap split">
+      <div>
+        <h2>We never touch your money</h2>
+        <p>Students pay you the way they already do. There is no fee per booking and no payout to wait for.</p>
+        <p style="margin-top:1rem">You need no Stripe account either. That matters in Pakistan and Bangladesh, which are not on <a href="https://stripe.com/global">Stripe's list of countries</a>.</p>
+        <p style="margin-top:1rem"><a href="/booking-page-without-stripe/">How to take bookings without Stripe</a></p>
+      </div>
+      <ol class="flow">
+        {([['person', 'Your student'], ['phone', 'Their JazzCash, Easypaisa or bank app'], ['wallet', 'Your account']] as const).map(([icon, text]) => (
+          <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={icons[icon]} /></svg>{text}</li>
+        ))}
+      </ol>
     </div>
   </section>
 
   <section class="band">
-    <div class="wrap split">
-      <div>
-        <h2>Your student picks a time and pays you</h2>
-        <p>You share one link. Your student opens it, picks a free time and sees how to pay you. They need no account and no app.</p>
-        <p>After paying, they type in the transaction ID. The time stays theirs while you check.</p>
-      </div>
-      <Image class="phone" src={student} alt="A student's booking page: the held time, the JazzCash number to pay and a box for the transaction ID" widths={[352, 704]} sizes="22rem" />
-    </div>
-  </section>
-
-  <section class="band mint">
-    <div class="wrap split wide-right">
-      <div>
-        <h2>You see who has paid</h2>
-        <p>Grey pencil is a held time. Green ink is paid. New payments sit at the top with the reference to look for.</p>
-        <p>Your notes on each lesson stay with the student, and only you can read them.</p>
-      </div>
-      <Image src={week} alt="A tutor's week in NexusHQ with one payment to check, one held time and two paid lessons" widths={[640, 1280]} sizes="(min-width: 58rem) 44rem, 90vw" />
-    </div>
-  </section>
-
-  <section class="band">
-    <div class="wrap split">
-      <h2>The money goes straight to you</h2>
-      <div>
-        <p style="margin-top:0">Students pay into your own account, the way they already do. NexusHQ never touches it, so there is no fee per booking and no payout to wait for.</p>
-        <p>You also need no Stripe account. That matters in Pakistan and Bangladesh, which are not on <a href="https://stripe.com/global">Stripe's list of countries</a>.</p>
-        <p><a href="/booking-page-without-stripe/">How to take bookings without Stripe</a></p>
-      </div>
-    </div>
-  </section>
-
-  <section class="band mint">
-    <div class="wrap split wide-right from-top">
+    <div class="wrap split wide-right top-line">
       <h2>Questions</h2>
       <div class="faq">
         {questions.map(({ q, a }) => <details><summary>{q}</summary><p>{a}</p></details>)}
@@ -86,11 +156,11 @@ const schema = {
     </div>
   </section>
 
-  <section class="band yellow">
+  <section class="band blue">
     <div class="wrap">
-      <h2>Share one link instead of ten messages</h2>
-      <p class="lede" style="margin:1.25rem 0 1.75rem;max-width:36rem">Add your lessons, your hours and how you like to be paid. Then send the link to your students.</p>
-      <a class="btn" href="/app/#new">Make your booking page</a>
+      <h2>Your page can be ready today</h2>
+      <p class="lede" style="margin-bottom:1.75rem">Add your lessons, your hours and your payment details. Then send the link to your students.</p>
+      <a class="btn sun large" href="/signup/">Create your free page</a>
     </div>
   </section>
 </Layout>

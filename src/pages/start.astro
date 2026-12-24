@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Setup from '../components/Setup';
+---
+
+<Layout title="Set up your page | NexusHQ" description="Add your lessons, hours and payment details." noindex bare>
+  <Setup client:only="react" />
+</Layout>

@@ -6,6 +6,7 @@ import {
   length,
   money,
   whatsapp,
+  moment,
 } from '../src/lib/format.ts';
 
 test('money, length and dates read the way people write them', () => {
@@ -40,4 +41,17 @@ test('calendar links carry the right start and end', () => {
     url.searchParams.get('dates'),
     '20270104T040000Z/20270104T053000Z'
   );
+});
+
+test('a date and time in a time zone become the right moment', () => {
+  assert.equal(
+    moment('2027-01-05', '17:30', 'Asia/Karachi'),
+    '2027-01-05T12:30:00.000Z'
+  );
+  assert.equal(
+    moment('2027-07-05', '17:30', 'Europe/London'),
+    '2027-07-05T16:30:00.000Z'
+  );
+  // The clocks in London jump from 1:00 to 2:00 that night.
+  assert.equal(moment('2027-03-28', '01:30', 'Europe/London'), null);
 });

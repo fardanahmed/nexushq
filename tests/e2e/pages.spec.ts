@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 const pages = [
   '/',
@@ -10,8 +10,10 @@ const pages = [
   '/contact/',
   '/privacy/',
   '/terms/',
+  '/signup/',
 ];
-const appPages = ['/app/', '/book/demo-tutor/'];
+const appPages = ['/login/', '/book/demo-tutor/', '/booking/demo-ZainAli-2/'];
+const tabs = ['today', 'calendar', 'students', 'settings'];
 
 test('every public page has its own title, description and address', async ({
   request,
@@ -38,10 +40,30 @@ test('every public page has its own title, description and address', async ({
     seen.add(title).add(description);
   }
   expect(seen.size).toBe(pages.length * 2);
-  expect(await (await request.get('/app/')).text()).toContain(
-    'content="noindex"'
-  );
+  for (const path of [
+    '/app/',
+    '/start/',
+    '/login/',
+    '/booking/demo-ZainAli-2/',
+  ])
+    expect(await (await request.get(path)).text(), path).toContain(
+      'content="noindex"'
+    );
 });
+
+async function fits(page: Page, name: string) {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes[0].target}`)).toEqual([]);
+  for (const width of [320, 390, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth
+      ),
+      `${name} at ${width}`
+    ).toBeLessThanOrEqual(0);
+  }
+}
 
 for (const path of [...pages, ...appPages]) {
   test(`${path} is accessible and fits every screen`, async ({ page }) => {
@@ -50,20 +72,31 @@ for (const path of [...pages, ...appPages]) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(path);
     await page.waitForLoadState('networkidle');
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    expect(violations.map((v) => `${v.id}: ${v.nodes[0].target}`)).toEqual([]);
-    for (const width of [320, 390, 768, 1024, 1440, 1920]) {
-      await page.setViewportSize({ width, height: 900 });
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth - innerWidth
-        ),
-        `${path} at ${width}`
-      ).toBeLessThanOrEqual(0);
-    }
+    await fits(page, path);
     expect(errors).toEqual([]);
   });
 }
+
+test('every screen of the app is accessible and fits every screen', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/login/');
+  await page.waitForLoadState('networkidle');
+  await page.getByLabel('Email').fill('demo@example.com');
+  await page.getByLabel('Password', { exact: true }).fill('demo-only-password');
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page.getByText('Payments to check')).toBeVisible();
+  for (const tab of tabs) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/app/#${tab}`);
+    await expect(page.locator(`a[href="#${tab}"]`).first()).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    await fits(page, tab);
+  }
+});
 
 test('links inside the site all open', async ({ page, request }) => {
   const found = new Set<string>();
@@ -80,12 +113,26 @@ test('links inside the site all open', async ({ page, request }) => {
     expect((await request.get(href)).status(), href).toBe(200);
 });
 
-test('the demo goes from pencil to ink', async ({ page }) => {
+test('the timetable takes a booking from held to paid', async ({ page }) => {
   await page.goto('/');
   await page.waitForLoadState('networkidle');
-  await page.getByRole('button', { name: 'Book Tuesday at 4 pm' }).click();
-  await expect(page.getByText('Sam wants Tuesday at 4 pm')).toBeVisible();
-  await page.getByRole('button', { name: "Send Sam's payment" }).click();
+  await page.getByRole('button', { name: 'Book Tuesday at 7 pm' }).click();
+  await expect(page.getByText('Sam wants Tuesday at 7 pm.')).toBeVisible();
+  await page.getByRole('button', { name: 'Pay as Sam' }).click();
   await page.getByRole('button', { name: 'Payment received' }).click();
-  await expect(page.getByText('Tuesday at 4 pm is in ink.')).toBeVisible();
+  await expect(
+    page.getByText('Tuesday at 7 pm is booked and paid.')
+  ).toBeVisible();
+});
+
+test('a phone gets sign up, log in and the menu', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Sign up' })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Log in' }).first()
+  ).toBeVisible();
+  await page.locator('.menu summary').click();
+  await page.locator('.menu').getByRole('link', { name: 'Compare' }).click();
+  await page.waitForURL('**/calendly-alternative/');
 });

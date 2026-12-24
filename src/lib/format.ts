@@ -62,6 +62,26 @@ export const whatsapp = (text: string, phone = '') => {
   return `https://wa.me/${digits.length >= 10 ? digits : ''}?text=${encodeURIComponent(text)}`;
 };
 
+// A date and a wall-clock time in a time zone, as a moment. Null when the clocks skip that time.
+export const moment = (date: string, clock: string, timeZone: string) => {
+  const wall = Date.parse(`${date}T${clock}:00Z`);
+  const shown = (at: number) =>
+    Date.parse(
+      `${dateKey(new Date(at), timeZone)}T${clock24(at, timeZone)}:00Z`
+    );
+  const guess = wall - (shown(wall) - wall);
+  const at = wall - (shown(guess) - guess);
+  return shown(at) === wall ? new Date(at).toISOString() : null;
+};
+// 17:30, the time where the clock is.
+export const clock24 = (at: string | number, timeZone?: string) =>
+  new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone,
+  }).format(new Date(at));
+
 const stamp = (at: number) =>
   new Date(at).toISOString().replace(/[-:]|\.\d{3}/g, '');
 export const googleCalendar = (o: {

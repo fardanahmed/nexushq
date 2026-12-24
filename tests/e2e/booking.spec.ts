@@ -1,114 +1,113 @@
-import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { test, expect, type Browser, type Page } from '@playwright/test';
 
-const slug = () =>
-  `t-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+const PASSWORD = 'long-enough-1';
 
+// Signs up and goes through the three setup steps, the way a new tutor does.
 async function makeCoach(page: Page) {
-  const address = slug();
-  await page.goto('/app/#new');
-  await page.getByLabel('Your name').fill('Test Tutor');
-  await page.getByLabel('Email').fill(`${address}@example.com`);
-  await page.getByLabel(/Password/).fill('long-enough-1');
-  await page.getByRole('button', { name: 'Make my page' }).click();
-  await expect(page.getByText('Add at least one session')).toBeVisible();
-  await page.getByLabel('Session', { exact: true }).fill('Physics');
-  await page.getByLabel('Price').fill('3000');
-  for (const day of [
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-    'Sunday',
-  ])
+  const id = `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Sign up', exact: true }).click();
+  await page.waitForLoadState('networkidle');
+  await page.getByLabel('Your name').fill(`Tutor ${id}`);
+  await page.getByLabel('Email').fill(`${id}@example.com`);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign up' }).click();
+  await page.getByLabel('Lesson', { exact: true }).fill('Physics');
+  await page.getByLabel(/^Price/).fill('3000');
+  await page.getByRole('button', { name: 'Next' }).click();
+  for (const day of ['Saturday', 'Sunday'])
     await page.getByLabel(day, { exact: true }).check();
-  await page.getByLabel(/Payment details/).fill('Easypaisa 0300 1111111');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByLabel(/payment details/).fill('Easypaisa 0300 1111111');
   await page
     .getByLabel(/Meeting link/)
     .fill('https://meet.example.com/physics');
-  await page.getByLabel(/Page address/).fill(address);
-  await page.getByRole('button', { name: 'Save settings' }).click();
+  await page.getByRole('button', { name: 'Make my page' }).click();
   await expect(
-    page.getByRole('link', { name: new RegExp(address) })
+    page.getByRole('heading', { name: 'Your page is ready' })
   ).toBeVisible();
-  return address;
+  await page.getByRole('link', { name: 'Go to your lessons' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Next lessons' })
+  ).toBeVisible();
+  return { email: `${id}@example.com`, address: `tutor-${id}` };
 }
 
-async function book(page: Page, address: string, email = 'sam@example.com') {
+const student = async (browser: Browser) =>
+  (await browser.newContext({ timezoneId: 'Asia/Karachi' })).newPage();
+
+async function pick(page: Page, address: string, email: string) {
   await page.goto(`/book/${address}/`);
-  await expect(page.getByRole('radio', { name: 'pm' }).first()).toBeVisible();
+  // The last open day is always far enough ahead.
+  await page.locator('.month input:not(:disabled)').last().check();
   await page.getByRole('radio', { name: 'pm' }).first().check();
   await page.getByLabel('Your name').fill('Sam');
   await page.getByLabel('Email').fill(email);
-  await page.getByRole('button', { name: /^Hold / }).click();
 }
 
-test('a new tutor gets booked and paid', async ({ page, browser }) => {
-  const address = await makeCoach(page);
-  const student = await (
-    await browser.newContext({ timezoneId: 'Asia/Karachi' })
-  ).newPage();
-  await book(student, address);
+test('a new tutor signs up, gets booked and gets paid', async ({
+  page,
+  browser,
+}) => {
+  const { address } = await makeCoach(page);
+  const sam = await student(browser);
+  await pick(sam, address, 'sam@example.com');
+  await sam.getByRole('button', { name: /^Hold / }).click();
 
   await expect(
-    student.getByRole('heading', { name: 'Your time is pencilled in' })
+    sam.getByRole('heading', { name: /Your time is held/ })
   ).toBeVisible();
-  await expect(student.getByText('Easypaisa 0300 1111111')).toBeVisible();
-  await expect(student.getByText('meet.example.com')).toHaveCount(0);
-  await student.getByLabel(/Transaction ID/).fill('EP 7788');
-  await student.getByRole('button', { name: 'I have paid' }).click();
+  await expect(sam.getByText('Easypaisa 0300 1111111')).toBeVisible();
+  await expect(sam.getByRole('link', { name: 'Join the lesson' })).toHaveCount(
+    0
+  );
+  await sam.getByLabel(/Transaction ID/).fill('EP 7788');
+  await sam.getByRole('button', { name: 'I have paid' }).click();
   await expect(
-    student.getByRole('heading', { name: 'Payment sent, waiting for a check' })
+    sam.getByRole('heading', { name: /being checked/ })
   ).toBeVisible();
 
   await page.reload();
-  await expect(page.getByText('EP 7788')).toBeVisible();
+  await expect(page.getByText('Look for ID EP 7788')).toBeVisible();
   await page.getByRole('button', { name: 'Payment received' }).click();
+  await expect(page.getByText('Sam is confirmed')).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'Payments to check' })
   ).toHaveCount(0);
-
-  await student.reload();
+  // The student's visit was counted, the tutor's own were not.
   await expect(
-    student.getByRole('heading', { name: 'You are booked' })
+    page.locator('.tiles div', { hasText: 'Page visits' }).locator('dd')
+  ).toHaveText('1');
+
+  await sam.reload();
+  await expect(
+    sam.getByRole('heading', { name: 'You are booked' })
   ).toBeVisible();
   await expect(
-    student.getByRole('link', { name: 'Join the session' })
+    sam.getByRole('link', { name: 'Join the lesson' })
   ).toHaveAttribute('href', 'https://meet.example.com/physics');
 
-  await page.getByRole('button', { name: 'Clients' }).click();
-  await page.getByText('1 confirmed, PKR 3,000 paid').click();
-  await page
-    .getByPlaceholder('Only you can read this note')
-    .fill('Revise vectors');
+  await page.getByRole('link', { name: 'Students' }).click();
+  await page.getByText('PKR 3,000 paid').click();
+  await page.getByRole('button', { name: /Physics/ }).click();
+  await page.getByLabel('Your note').fill('Revise vectors');
   await page.getByRole('button', { name: 'Save the note' }).click();
-  await expect(page.getByText('Saved')).toBeVisible();
+  await expect(page.getByText('Note saved')).toBeVisible();
 });
 
 test('a time taken a moment ago is refused with fresh times', async ({
   page,
   browser,
 }) => {
-  const address = await makeCoach(page);
-  const [a, b] = await Promise.all(
-    [0, 1].map(async () =>
-      (await browser.newContext({ timezoneId: 'Asia/Karachi' })).newPage()
-    )
-  );
-  for (const [p, email] of [
-    [a, 'a@example.com'],
-    [b, 'b@example.com'],
-  ] as const) {
-    await p.goto(`/book/${address}/`);
-    await p.getByRole('radio', { name: 'pm' }).first().check();
-    await p.getByLabel('Your name').fill('Sam');
-    await p.getByLabel('Email').fill(email);
-  }
+  const { address } = await makeCoach(page);
+  const [a, b] = await Promise.all([student(browser), student(browser)]);
+  await pick(a, address, 'a@example.com');
+  await pick(b, address, 'b@example.com');
   const taken = await a.getByRole('button', { name: /^Hold / }).textContent();
   await a.getByRole('button', { name: /^Hold / }).click();
   await expect(
-    a.getByRole('heading', { name: 'Your time is pencilled in' })
+    a.getByRole('heading', { name: /Your time is held/ })
   ).toBeVisible();
   await b.getByRole('button', { name: /^Hold / }).click();
   await expect(b.getByRole('alert')).toBeVisible();
@@ -118,19 +117,99 @@ test('a time taken a moment ago is refused with fresh times', async ({
   );
 });
 
-test('wrong password and unknown pages give a clear answer', async ({
+test('the tutor adds a weekly lesson, moves one and takes a day off', async ({
+  page,
+  browser,
+}) => {
+  const { address } = await makeCoach(page);
+  await page.getByRole('link', { name: 'Calendar' }).click();
+  await page.getByRole('button', { name: 'The week after' }).click();
+  await page.getByRole('button', { name: 'Add a lesson', exact: true }).click();
+  await page.getByLabel('Student', { exact: true }).fill('Hira');
+  await page.getByLabel('Time', { exact: true }).fill('17:00');
+  await page.getByLabel('Repeat').selectOption('3');
+  await page.getByLabel('Already paid').check();
+  await page.getByRole('button', { name: 'Add the lesson' }).click();
+  const lesson = page.getByRole('button', { name: /^Hira, Physics/ });
+  await expect(lesson).toHaveAccessibleName(/5:00 pm, Confirmed/);
+
+  await lesson.click();
+  await page.getByRole('button', { name: 'Move to another time' }).click();
+  await page.getByLabel('New time').fill('18:00');
+  await page.getByRole('button', { name: 'Move the lesson' }).click();
+  await expect(
+    page.getByText('Lesson moved. Tell your student.')
+  ).toBeVisible();
+  expect(
+    (await new AxeBuilder({ page }).include('dialog').analyze()).violations.map(
+      (v) => v.id
+    )
+  ).toEqual([]);
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(lesson).toHaveAccessibleName(/6:00 pm, Confirmed/);
+
+  const sam = await student(browser);
+  await sam.goto(`/book/${address}/`);
+  const last = sam.locator('.month input:not(:disabled)').last();
+  const day = await last.getAttribute('aria-label');
+  await page.getByRole('link', { name: 'Settings' }).click();
+  const date = new Date(`${day} 12:00 UTC ${new Date().getUTCFullYear()}`);
+  if (date.getTime() < Date.now())
+    date.setUTCFullYear(date.getUTCFullYear() + 1);
+  await page
+    .getByLabel('Date', { exact: true })
+    .fill(date.toISOString().slice(0, 10));
+  await page.getByRole('button', { name: 'Add a day off' }).click();
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await expect(page.getByText('Settings saved')).toBeVisible();
+  await sam.reload();
+  await expect(
+    sam.locator('.month input:not(:disabled)').last()
+  ).not.toHaveAttribute('aria-label', day!);
+});
+
+test('the tutor changes the password, logs out and in, and deletes the account', async ({
   page,
 }) => {
-  await page.goto('/app/');
-  await page.getByLabel('Email').fill('nobody@example.com');
-  await page.getByLabel(/Password/).fill('wrong-password');
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('alert')).toBeVisible();
-  const response = await page.goto('/book/nobody-here-1/');
-  expect(response!.status()).toBe(404);
+  const { email, address } = await makeCoach(page);
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Change the password' }).click();
+  await page.getByLabel('Your current password').fill(PASSWORD);
+  await page.getByLabel(/^New password/).fill('another-one-2');
+  await page.getByRole('button', { name: 'Change the password' }).click();
+  await expect(page.getByText(/Password changed/)).toBeVisible();
+  await page
+    .getByRole('navigation')
+    .getByRole('button', { name: 'Log out' })
+    .click();
+
+  await page.waitForURL('**/login/');
+  await page.waitForLoadState('networkidle');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Invalid email or password');
+  await page.getByLabel('Password', { exact: true }).fill('another-one-2');
+  await page.getByRole('button', { name: 'Log in' }).click();
+
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Delete the account' }).click();
+  await page.getByLabel('Your current password').fill('another-one-2');
+  await page.getByRole('button', { name: 'Delete everything' }).click();
+  await page.waitForURL('**/login/');
+  expect((await page.goto(`/book/${address}/`))!.status()).toBe(404);
   await expect(
     page.getByRole('heading', { name: 'No booking page here' })
   ).toBeVisible();
+});
+
+test('the app and setup send people without an account to the right page', async ({
+  page,
+}) => {
+  await page.goto('/app/');
+  await page.waitForURL('**/login/');
+  await page.goto('/start/');
+  await page.waitForURL('**/signup/');
 });
 
 test('the contact form reaches the API', async ({ page }) => {

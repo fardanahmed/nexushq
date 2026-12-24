@@ -1,0 +1,412 @@
+import { useEffect, useRef, useState } from 'react';
+import type { CoachBooking } from '../lib/api';
+import {
+  clock24,
+  dateKey,
+  day,
+  length,
+  moment,
+  money,
+  statusText,
+  time,
+  whatsapp,
+} from '../lib/format';
+import type { Actions, Data } from './App';
+import Icon from './Icon';
+
+function Sheet({
+  title,
+  close,
+  children,
+}: {
+  title: string;
+  close: () => void;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => ref.current?.showModal(), []);
+  return (
+    <dialog
+      className="sheet-dialog"
+      ref={ref}
+      aria-labelledby="sheet-title"
+      onClose={close}
+      onClick={(e) => e.target === ref.current && ref.current?.close()}
+    >
+      <div className="stack">
+        <div className="between" style={{ flexWrap: 'nowrap' }}>
+          <h2 id="sheet-title">{title}</h2>
+          <button
+            className="link"
+            type="button"
+            aria-label="Close"
+            onClick={() => ref.current?.close()}
+          >
+            <Icon name="close" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+const SKIPPED =
+  'The clocks change then, so that time does not exist. Pick another one.';
+
+export function Lesson({
+  b,
+  tz,
+  change,
+  close,
+}: {
+  b: CoachBooking;
+  tz: string;
+  change: Actions['change'];
+  close: () => void;
+}) {
+  const [part, setPart] = useState<'' | 'move' | 'cancel'>('');
+  const [date, setDate] = useState(dateKey(b.start, tz));
+  const [clock, setClock] = useState(clock24(b.start, tz));
+  const [note, setNote] = useState(b.note);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const link = `${location.origin}/booking/${b.token}/`;
+  const live =
+    b.status === 'held' || b.status === 'sent' || b.status === 'confirmed';
+
+  async function send(what: string, body: unknown, done: string) {
+    setBusy(what);
+    setError('');
+    const failed = await change(
+      `/coach/bookings/${b._id}`,
+      'PATCH',
+      body,
+      done
+    );
+    setBusy('');
+    if (failed) setError(failed);
+    else setPart('');
+  }
+
+  return (
+    <Sheet title={b.client.name} close={close}>
+      <div className="stack tight">
+        <span className={`pill ${b.status}`}>{statusText[b.status]}</span>
+        <p className="big">
+          {day(b.start, tz)}, {time(b.start, tz)}
+        </p>
+        <p>
+          {b.title}, {length(b.minutes)}, {money(b.price, b.currency)}
+        </p>
+        {b.reference && (
+          <p>
+            Payment ID <b>{b.reference}</b>
+          </p>
+        )}
+        {b.client.email && (
+          <p>
+            <a href={`mailto:${b.client.email}`}>{b.client.email}</a>
+          </p>
+        )}
+      </div>
+      {live && (
+        <div className="actions">
+          {b.status !== 'confirmed' && (
+            <button
+              className="btn paid"
+              type="button"
+              disabled={!!busy}
+              aria-busy={busy === 'pay'}
+              onClick={() =>
+                send(
+                  'pay',
+                  { action: 'confirm' },
+                  `${b.client.name} is confirmed`
+                )
+              }
+            >
+              Payment received
+            </button>
+          )}
+          <a
+            className="btn line"
+            href={whatsapp(
+              `Your lesson: ${b.title}, ${day(b.start, tz)} at ${time(b.start, tz)}. ${link}`,
+              b.client.phone
+            )}
+          >
+            Send on WhatsApp
+          </a>
+        </div>
+      )}
+      <form
+        className="stack tight"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send('note', { note }, 'Note saved');
+        }}
+      >
+        <label>
+          Your note
+          <textarea
+            rows={3}
+            maxLength={5000}
+            value={note}
+            placeholder="Only you can read this"
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </label>
+        {note !== b.note && (
+          <button
+            className="btn line"
+            disabled={!!busy}
+            aria-busy={busy === 'note'}
+            style={{ justifySelf: 'start' }}
+          >
+            Save the note
+          </button>
+        )}
+      </form>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      {live && part === '' && (
+        <div className="actions" style={{ gap: '1.25rem' }}>
+          <button
+            className="link"
+            type="button"
+            onClick={() => setPart('move')}
+          >
+            Move to another time
+          </button>
+          <button
+            className="link"
+            type="button"
+            onClick={() => setPart('cancel')}
+          >
+            Cancel the lesson
+          </button>
+        </div>
+      )}
+      {part === 'move' && (
+        <form
+          className="stack"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const start = moment(date, clock, tz);
+            if (start)
+              void send('move', { start }, 'Lesson moved. Tell your student.');
+            else setError(SKIPPED);
+          }}
+        >
+          <div className="pair">
+            <label>
+              New date
+              <input
+                type="date"
+                required
+                min={dateKey(new Date(), tz)}
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
+            </label>
+            <label>
+              New time
+              <input
+                type="time"
+                required
+                step={900}
+                value={clock}
+                onChange={(e) => setClock(e.target.value)}
+              />
+            </label>
+          </div>
+          <div className="actions">
+            <button
+              className="btn"
+              disabled={!!busy}
+              aria-busy={busy === 'move'}
+            >
+              Move the lesson
+            </button>
+            <button
+              className="btn line"
+              type="button"
+              onClick={() => setPart('')}
+            >
+              Keep the time
+            </button>
+          </div>
+        </form>
+      )}
+      {part === 'cancel' && (
+        <div className="stack">
+          <p className="note">
+            The time opens for others. NexusHQ does not send money back, so
+            settle that with {b.client.name}.
+          </p>
+          <div className="actions">
+            <button
+              className="btn danger"
+              type="button"
+              disabled={!!busy}
+              aria-busy={busy === 'cancel'}
+              onClick={() =>
+                send('cancel', { action: 'cancel' }, 'Lesson cancelled')
+              }
+            >
+              Cancel the lesson
+            </button>
+            <button
+              className="btn line"
+              type="button"
+              onClick={() => setPart('')}
+            >
+              Keep it
+            </button>
+          </div>
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+export function AddLesson({
+  profile,
+  bookings,
+  at,
+  change,
+  close,
+}: Data & {
+  at: { date?: string; clock?: string };
+  change: Actions['change'];
+  close: () => void;
+}) {
+  const tz = profile.timeZone;
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [name, setName] = useState('');
+  const known = new Map(bookings.map((b) => [b.client.name, b.client]));
+
+  async function submit(e: React.SyntheticEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<
+      string,
+      string
+    >;
+    const start = moment(f.date, f.clock, tz);
+    if (!start) return setError(SKIPPED);
+    setBusy(true);
+    setError('');
+    const client = known.get(name.trim());
+    const failed = await change(
+      '/coach/bookings',
+      'POST',
+      {
+        type: f.type,
+        start,
+        weeks: Number(f.weeks),
+        paid: f.paid === 'on',
+        name,
+        phone: f.phone || client?.phone,
+        email: client?.email,
+      },
+      `${name.trim()} is on your calendar`
+    );
+    setBusy(false);
+    if (failed) setError(failed);
+    else close();
+  }
+
+  return (
+    <Sheet title="Add a lesson" close={close}>
+      <form className="stack" onSubmit={submit}>
+        <label>
+          Student
+          <input
+            required
+            maxLength={80}
+            list="students"
+            autoComplete="off"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        <datalist id="students">
+          {[...known.keys()].map((n) => (
+            <option key={n} value={n} />
+          ))}
+        </datalist>
+        <label>
+          WhatsApp number (optional)
+          <input
+            name="phone"
+            type="tel"
+            maxLength={30}
+            pattern="[+\d \(\)\-]*"
+            title="Numbers only"
+          />
+        </label>
+        <label>
+          Lesson
+          <select name="type">
+            {profile.sessionTypes.map((t) => (
+              <option key={t._id} value={t._id}>
+                {t.title}, {length(t.minutes)},{' '}
+                {money(t.price, profile.currency)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="pair">
+          <label>
+            Date
+            <input
+              name="date"
+              type="date"
+              required
+              defaultValue={at.date ?? dateKey(new Date(), tz)}
+              min={dateKey(new Date(), tz)}
+            />
+          </label>
+          <label>
+            Time
+            <input
+              name="clock"
+              type="time"
+              required
+              step={900}
+              defaultValue={at.clock ?? '16:00'}
+            />
+          </label>
+        </div>
+        <label>
+          Repeat
+          <select name="weeks">
+            <option value="1">Just this once</option>
+            {[2, 3, 4, 6, 8, 10, 12].map((n) => (
+              <option key={n} value={n}>
+                Every week, {n} lessons
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="tick">
+          <input name="paid" type="checkbox" />
+          Already paid
+        </label>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <button className="btn wide" disabled={busy} aria-busy={busy}>
+          Add the lesson
+        </button>
+      </form>
+    </Sheet>
+  );
+}

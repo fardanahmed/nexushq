@@ -26,6 +26,7 @@ import Layout from '../layouts/Layout.astro';
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
     try {
       await api('/contact', { method: 'POST', body: Object.fromEntries(new FormData(form)) });
       form.reset();
@@ -34,5 +35,6 @@ import Layout from '../layouts/Layout.astro';
       status.textContent = messageOf(error);
     }
     button.disabled = false;
+    button.removeAttribute('aria-busy');
   });
 </script>

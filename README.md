@@ -2,28 +2,32 @@
 
 A booking page for tutors and coaches who are paid by bank transfer, JazzCash or Easypaisa.
 
-Most booking tools take payment through Stripe or PayPal. Here a client picks a time, pays the coach directly and types in the transaction ID. The time stays pencilled in until the coach confirms the money arrived.
+Most booking tools take payment through Stripe or PayPal. Here a student picks a time, pays the tutor directly and types in the transaction ID. The time is held until the tutor confirms the money arrived.
 
 ## What works
 
-- A public booking page for each coach, with times in the visitor's own time zone
+- Sign-up, then a three-step setup: lessons, hours, payment details
+- A public booking page for each tutor, with times in the visitor's own time zone
 - Holds that end by themselves when nobody pays
-- A list of payments to check, and a week view: pencil for held, ink for paid
-- A private note on each booking
-- WhatsApp and Google Calendar links
+- A home screen with payments to check, money received, bookings and page visits
+- A calendar where the tutor adds lessons (also weekly), moves them and cancels them
+- Days off, a private note on each lesson, WhatsApp and Google Calendar links
+- Password change and account deletion
 
-Not built yet: email, password reset, reminders, calendar sync and moving a booking to another time.
+Page views on the public site are counted with Vercel Web Analytics, which sets no cookies. A student's own booking page is left out, because its address is private.
+
+Not built yet: email, password reset, reminders and calendar sync.
 
 ## Stack
 
-Astro 6 with React 19 for the parts that react, Tailwind CSS 4, TypeScript. It talks to the API in [nexushq-backend](https://github.com/fardanahmed/nexushq-backend). Public pages are static. A coach's booking page is built on request, so a shared link shows their name.
+Astro 6 with React 19 for the parts that react, Tailwind CSS 4, TypeScript. It talks to the API in [nexushq-backend](https://github.com/fardanahmed/nexushq-backend). Public pages are static. A tutor's booking page is built on request, so a shared link shows their name.
 
 ## Run it
 
 Put both repositories next to each other, then:
 
 ```bash
-# in nexushq-backend: the API with a throwaway database and a demo coach
+# in nexushq-backend: the API with a throwaway database and a demo tutor
 pnpm install && pnpm dev:memory
 
 # in nexushq
@@ -32,7 +36,7 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-Open `http://localhost:4321/book/demo-tutor/` to book. The demo coach's sign-in is in `tests/dev-server.ts` of the API.
+Open `http://localhost:4321/book/demo-tutor/` to book. The demo tutor's sign-in is in `tests/dev-server.ts` of the API.
 
 `PUBLIC_BACKEND_API_URL` is the address of the API. It is needed at build time.
 
