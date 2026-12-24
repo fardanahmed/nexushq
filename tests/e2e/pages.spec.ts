@@ -7,6 +7,7 @@ const pages = [
   '/guides/monthly-tuition-fees/',
   '/tuition-fee-receipt/',
   '/guides/whatsapp-messages-for-tutors/',
+  '/guides/teaching-students-abroad/',
   '/booking-page-without-stripe/',
   '/calendly-alternative/',
   '/about/',

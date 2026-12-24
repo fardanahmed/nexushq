@@ -798,6 +798,10 @@ input[type='radio'] {
   background: var(--blue);
   color: #fff;
 }
+.band.blue a:not(.btn) {
+  color: inherit;
+}
+
 .band.blue h2 {
   color: #fff;
 }
