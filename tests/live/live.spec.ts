@@ -44,6 +44,25 @@ test('files are cached, pages cannot be framed, visits are counted', async ({
   expect(counter.headers()['content-type']).toContain('javascript');
 });
 
+test('our own scripts run, a planted one does not', async ({ page }) => {
+  const blocked: string[] = [];
+  page.on('console', (m) => {
+    if (m.text().includes('Content Security Policy')) blocked.push(m.text());
+  });
+  for (const path of ['/', '/tuition-fee-receipt/', '/signup/', '/try/']) {
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+  }
+  expect(blocked).toEqual([]);
+  const ran = await page.evaluate(() => {
+    const script = document.createElement('script');
+    script.textContent = 'window.name = "planted"';
+    document.body.append(script);
+    return window.name === 'planted';
+  });
+  expect(ran).toBe(false);
+});
+
 // The whole way through, on a test account that deletes itself after a day.
 test('a student books, pays, and the tutor confirms', async ({
   page,
