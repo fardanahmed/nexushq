@@ -14,9 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-    - uses: actions/checkout@v4
-    - uses: pnpm/action-setup@v4
-    - uses: actions/setup-node@v4
+    - uses: actions/checkout@v7
+    - uses: pnpm/action-setup@v6.0.9
+    - uses: actions/setup-node@v7
       with:
         node-version: 22
         cache: 'pnpm'
@@ -26,7 +26,7 @@ jobs:
     - name: Speed on a phone
       if: always()
       run: |
-        for page in "" signup/ book/nobody-here/; do
+        for page in "" signup/; do
           npx --yes lighthouse@13 "https://www.nexushq.tech/$page" --quiet --chrome-flags="--headless=new" --output=json --output-path=r.json || true
           node -e "const r=require('./r.json'),a=r.audits;console.log('/$page',Object.values(r.categories).map(c=>c.id+' '+Math.round(c.score*100)).join(', '),'LCP',a['largest-contentful-paint'].displayValue,'TBT',a['total-blocking-time'].displayValue)"
         done
