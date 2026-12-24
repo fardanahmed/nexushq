@@ -30,7 +30,7 @@ Not built yet: email, and reading the tutor's own calendar. A forgotten password
 
 ## How it is checked
 
-- 50 browser tests go through sign-up, booking, payment and every screen of the app, on wide and narrow screens and with letters at 200 %, with an accessibility scan. 19 unit tests cover fees, dates, messages, receipts and the download.
+- 51 browser tests go through sign-up, booking, payment and every screen of the app, on wide and narrow screens and with letters at 200 %, with an accessibility scan. 21 unit tests cover fees, dates, messages, receipts, the download, and whether every text can be read on the coloured ground.
 - Only the site's own scripts may run in the browser. A daily check on the live site plants another one and expects it to be refused.
 - One test holds the page's script back, like a slow phone does, and checks that an early tap still counts.
 - Once a day a check on the live site opens a test account, books a lesson and confirms the payment.

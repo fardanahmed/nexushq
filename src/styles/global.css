@@ -700,6 +700,8 @@ body:has(.spots) .top {
   transform: rotateY(-90deg);
 }
 .board > .tag {
+  /* Where a browser draws the board flat, the hours and days still lie on top of it. */
+  position: relative;
   display: grid;
   place-items: center;
   color: var(--body);
