@@ -4,6 +4,7 @@ import { dateKey, shortDay } from '../lib/format';
 import { pushAgain } from '../lib/push';
 import { Hours, Lessons, Payment } from './Fields';
 import Alerts from './Alerts';
+import CalendarLink from './CalendarLink';
 import KeepCode from './KeepCode';
 
 interface Props {
@@ -21,6 +22,12 @@ export default function Settings({ profile, saved, say, out }: Props) {
   const set = (part: Partial<Profile>) => setP({ ...p, ...part });
   const today = dateKey(new Date(), p.timeZone);
   const changed = JSON.stringify(p) !== JSON.stringify(profile);
+
+  // What the cards below changed, without touching fields that are not saved yet.
+  const kept = (fresh: Profile) => {
+    set({ hasRecovery: fresh.hasRecovery, hasCalendar: fresh.hasCalendar });
+    saved(fresh);
+  };
 
   async function save(e: React.SyntheticEvent) {
     e.preventDefault();
@@ -160,15 +167,8 @@ export default function Settings({ profile, saved, say, out }: Props) {
       {!profile.demoUntil && (
         <div className="stack narrow">
           <Alerts />
-          <Account
-            profile={profile}
-            saved={(fresh) => {
-              set({ hasRecovery: fresh.hasRecovery });
-              saved(fresh);
-            }}
-            say={say}
-            out={out}
-          />
+          <CalendarLink profile={profile} saved={kept} say={say} />
+          <Account profile={profile} saved={kept} say={say} out={out} />
         </div>
       )}
     </>
@@ -287,7 +287,7 @@ function Account({ profile, saved, say, out }: Props) {
           {part === 'password' && (
             <p>
               Did somebody else know the old one? Then make a new recovery code
-              after this.
+              after this{profile.hasCalendar && ', and a new calendar link'}.
             </p>
           )}
           <label>

@@ -1181,6 +1181,14 @@ input[type='radio'] {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.address.long {
+  display: block;
+  width: fit-content;
+  margin-top: 0.75rem;
+  border-radius: 0.75rem;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
 .face {
   display: grid;
   place-items: center;
