@@ -221,3 +221,58 @@ test('the contact form reaches the API', async ({ page }) => {
   await page.getByRole('button', { name: 'Send the message' }).click();
   await expect(page.getByText('Sent. We will reply by email.')).toBeVisible();
 });
+
+test('a tutor collects a monthly fee and adds a lesson it covers', async ({
+  page,
+}) => {
+  await makeCoach(page);
+  await page.goto('/app/#students');
+  await page.getByRole('button', { name: 'Add a monthly student' }).click();
+  await page.getByLabel('Student', { exact: true }).fill('Bilal Ahmed');
+  await page.getByLabel(/WhatsApp number/).fill('0300 1234567');
+  await page.getByLabel(/^Fee in/).fill('12000');
+  await page.getByLabel('Due on the').selectOption('1');
+  await page.getByLabel('First month to pay for').selectOption({ index: 1 });
+  await page.getByRole('button', { name: 'Add the student' }).click();
+  await expect(page.getByText('Bilal Ahmed is on your list')).toBeVisible();
+
+  // Last month and this one are owed. The reminder says so and goes to the right number.
+  await page.goto('/app/#today');
+  const due = page.getByRole('region', { name: 'Monthly fees to collect' });
+  await expect(due.getByText(/PKR\s24,000 for/)).toBeVisible();
+  const link = new URL(
+    (await due.getByRole('link', { name: /Remind/ }).getAttribute('href'))!
+  );
+  expect(link.pathname).toBe('/923001234567');
+  expect(link.searchParams.get('text')).toMatch(
+    /^Hi Bilal Ahmed, the fees for \w+ and \w+ are PKR 24,000\.\n\nYou can pay here:\nEasypaisa 0300 1111111$/
+  );
+  await due.getByRole('button', { name: /received/ }).click();
+  await expect(due.getByText(/PKR\s12,000 for/)).toBeVisible();
+  await due.getByRole('button', { name: /received/ }).click();
+  await expect(due).toHaveCount(0);
+  await expect(
+    page.locator('.tiles div', { hasText: 'Paid for' }).locator('dd')
+  ).toHaveText(/PKR\s12,000/);
+
+  await page.getByRole('button', { name: 'Add a lesson' }).click();
+  await page.getByLabel('Student', { exact: true }).fill('bilal ahmed');
+  await expect(page.getByLabel('Covered by the monthly fee')).toBeChecked();
+  await page.locator('input[name="date"]').fill('2027-12-01');
+  await page.getByRole('button', { name: 'Add the lesson' }).click();
+  await page.getByRole('button', { name: /bilal ahmed/ }).click();
+  await expect(page.getByText(/covered by the monthly fee/)).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+
+  // A wrong tick can be undone, and a student can be taken off the list.
+  await page.goto('/app/#students');
+  await page.getByRole('button', { name: 'Edit Bilal Ahmed' }).click();
+  await page.getByRole('checkbox', { checked: true }).first().uncheck();
+  await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Stop the monthly fee' }).click();
+  await page.getByRole('button', { name: 'Stop the fee' }).click();
+  await expect(page.getByText('Bilal Ahmed is off the list')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Edit Bilal Ahmed' })
+  ).toHaveCount(0);
+});

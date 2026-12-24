@@ -5,6 +5,7 @@ import {
   messageOf,
   session,
   type CoachBooking,
+  type MonthlyStudent,
   type Profile,
 } from '../lib/api';
 import Icon from './Icon';
@@ -32,6 +33,7 @@ export interface Data {
   profile: Profile;
   bookings: CoachBooking[];
   visits: Visits[];
+  monthly: MonthlyStudent[];
 }
 export interface Actions {
   open: (id: string) => void;
@@ -63,14 +65,20 @@ export default function App() {
 
   const load = useCallback(async () => {
     try {
-      const [profile, b, v] = await Promise.all([
+      const [profile, b, v, m] = await Promise.all([
         api<Profile>('/coach/profile', { signedIn: true }),
         api<{ items: CoachBooking[] }>('/coach/bookings', { signedIn: true }),
         api<{ days: Visits[] }>('/coach/visits', { signedIn: true }),
+        api<{ items: MonthlyStudent[] }>('/coach/monthly', { signedIn: true }),
       ]);
       if (!profile.sessionTypes.length || !profile.windows.length)
         return location.replace('/start/');
-      setData({ profile, bookings: b.items, visits: v.days });
+      setData({
+        profile,
+        bookings: b.items,
+        visits: v.days,
+        monthly: m.items,
+      });
       setError('');
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) out();

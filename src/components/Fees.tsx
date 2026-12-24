@@ -1,0 +1,385 @@
+import { useState } from 'react';
+import type { MonthlyStudent } from '../lib/api';
+import { dateKey, money, shortDay, whatsapp } from '../lib/format';
+import {
+  addMonths,
+  isPaid,
+  list,
+  monthName,
+  monthOf,
+  owing,
+  reminder,
+  tickable,
+} from '../lib/fees';
+import type { Actions, Data } from './App';
+import { Sheet } from './LessonDialogs';
+
+const ordinal = (n: number) =>
+  `${n}${n > 3 && n < 21 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
+
+function status(s: MonthlyStudent, today: string): [string, string] {
+  const owed = owing(s, today);
+  if (owed.length)
+    return [`${list(owed.map((m) => monthName(m, today)))} not paid`, 'sent'];
+  const now = monthOf(today);
+  if (isPaid(s, now)) return [`Paid for ${monthName(now, today)}`, 'confirmed'];
+  const next = s.since > now ? s.since : now;
+  const due = `${next}-${String(s.dueDay).padStart(2, '0')}T12:00:00Z`;
+  return [`Due on ${shortDay(due, 'UTC')}`, 'held'];
+}
+
+// One student who owes something: mark the oldest month as paid, or send a reminder.
+function Owes({
+  s,
+  profile,
+  change,
+}: { s: MonthlyStudent } & Pick<Data, 'profile'> & Pick<Actions, 'change'>) {
+  const [busy, setBusy] = useState(false);
+  const today = dateKey(new Date(), profile.timeZone);
+  const months = owing(s, today);
+  const names = months.map((m) => monthName(m, today));
+  if (!months.length) return null;
+  const amount = money(s.fee * months.length, s.currency);
+  return (
+    <div className="actions">
+      <button
+        className="btn paid"
+        type="button"
+        disabled={busy}
+        aria-busy={busy}
+        onClick={async () => {
+          setBusy(true);
+          await change(
+            `/coach/monthly/${s._id}`,
+            'PATCH',
+            { month: months[0], paid: true },
+            `${s.name} has paid for ${names[0]}`
+          );
+          setBusy(false);
+        }}
+      >
+        <span>
+          {months.length > 1 ? `${names[0]} received` : 'Payment received'}
+          <span className="sr-only"> from {s.name}</span>
+        </span>
+      </button>
+      <a
+        className="btn line"
+        href={whatsapp(
+          reminder({
+            name: s.name,
+            months: names,
+            amount: amount.replace(/\u00a0/g, ' '),
+            pay: profile.payInstructions,
+          }),
+          s.phone
+        )}
+      >
+        <span>
+          Remind<span className="sr-only"> {s.name}</span>
+          <span className="roomy"> on WhatsApp</span>
+        </span>
+      </a>
+    </div>
+  );
+}
+
+// On the home screen: only the people who owe a fee.
+export function FeesDue({
+  profile,
+  monthly,
+  change,
+}: Pick<Data, 'profile' | 'monthly'> & Pick<Actions, 'change'>) {
+  const today = dateKey(new Date(), profile.timeZone);
+  const late = monthly.filter((s) => owing(s, today).length);
+  if (!late.length) return null;
+  return (
+    <section className="card" aria-labelledby="fees-due">
+      <h2 id="fees-due">Monthly fees to collect</h2>
+      <ul className="rows">
+        {late.slice(0, 5).map((s) => (
+          <li key={s._id} className="fee">
+            <p>
+              <b className="big">{s.name}</b>
+              <br />
+              {money(s.fee * owing(s, today).length, s.currency)} for{' '}
+              {list(owing(s, today).map((m) => monthName(m, today)))}
+            </p>
+            <Owes s={s} profile={profile} change={change} />
+          </li>
+        ))}
+      </ul>
+      {late.length > 5 && (
+        <p>
+          <a href="#students">See all {late.length} students who owe a fee</a>
+        </p>
+      )}
+    </section>
+  );
+}
+
+export function Monthly({
+  profile,
+  monthly,
+  change,
+}: Pick<Data, 'profile' | 'monthly'> & Pick<Actions, 'change'>) {
+  const [open, setOpen] = useState('');
+  const today = dateKey(new Date(), profile.timeZone);
+  const active = monthly.filter((s) => !s.ended);
+  const chosen = active.find((s) => s._id === open);
+  return (
+    <section className="card" aria-labelledby="monthly">
+      <div className="between">
+        <h2 id="monthly">Monthly fees</h2>
+        <button
+          className="btn line"
+          type="button"
+          onClick={() => setOpen('new')}
+        >
+          Add a monthly student
+        </button>
+      </div>
+      {active.length ? (
+        <ul className="rows">
+          {active.map((s) => {
+            const [text, tone] = status(s, today);
+            return (
+              <li key={s._id} className="fee">
+                <div>
+                  <p>
+                    <b className="big">{s.name}</b>
+                    <br />
+                    {money(s.fee, s.currency)} a month, due on the{' '}
+                    {ordinal(s.dueDay)}
+                  </p>
+                  <p className="actions" style={{ marginTop: '0.375rem' }}>
+                    <span className={`pill ${tone}`}>{text}</span>
+                    <button
+                      className="link"
+                      type="button"
+                      onClick={() => setOpen(s._id)}
+                    >
+                      Edit<span className="sr-only"> {s.name}</span>
+                    </button>
+                  </p>
+                </div>
+                <Owes s={s} profile={profile} change={change} />
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p>
+          Do some students pay you by the month? Add them here to see who has
+          paid and remind the ones who have not.
+        </p>
+      )}
+      {(open === 'new' || chosen) && (
+        <Student
+          key={open}
+          s={chosen}
+          today={today}
+          currency={chosen?.currency ?? profile.currency}
+          change={change}
+          close={() => setOpen('')}
+        />
+      )}
+    </section>
+  );
+}
+
+function Student({
+  s,
+  today,
+  currency,
+  change,
+  close,
+}: {
+  s?: MonthlyStudent;
+  today: string;
+  currency: string;
+  change: Actions['change'];
+  close: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [stopping, setStopping] = useState(false);
+  // The tick moves at once and goes back if saving fails.
+  const [ticked, setTicked] = useState({ month: '', on: false });
+  const now = monthOf(today);
+
+  async function send(body: unknown, done: string, shut = true) {
+    setBusy(true);
+    setError('');
+    const failed = await change(
+      s ? `/coach/monthly/${s._id}` : '/coach/monthly',
+      s ? 'PATCH' : 'POST',
+      body,
+      done
+    );
+    setBusy(false);
+    if (failed) setError(failed);
+    else if (shut) close();
+  }
+
+  return (
+    <Sheet title={s ? s.name : 'Add a monthly student'} close={close}>
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<
+            string,
+            string
+          >;
+          void send(
+            {
+              name: f.name,
+              phone: f.phone,
+              fee: Number(f.fee),
+              dueDay: Number(f.dueDay),
+              ...(!s && { since: f.since }),
+            },
+            s ? 'Saved' : `${f.name.trim()} is on your list`
+          );
+        }}
+      >
+        <label>
+          Student
+          <input
+            name="name"
+            required
+            maxLength={80}
+            autoComplete="off"
+            defaultValue={s?.name}
+          />
+        </label>
+        <label>
+          WhatsApp number (optional)
+          <small>
+            The student's or a parent's. Reminders open a chat with it.
+          </small>
+          <input
+            name="phone"
+            type="tel"
+            maxLength={30}
+            pattern="[+\d \(\)\-]*"
+            title="Numbers only"
+            defaultValue={s?.phone}
+          />
+        </label>
+        <div className="pair">
+          <label>
+            Fee in {currency}
+            <input
+              name="fee"
+              type="number"
+              inputMode="numeric"
+              required
+              min={1}
+              max={10000000}
+              step={1}
+              defaultValue={s?.fee}
+            />
+          </label>
+          <label>
+            Due on the
+            <select name="dueDay" defaultValue={s?.dueDay ?? 5}>
+              {Array.from({ length: 28 }, (_, i) => i + 1).map((n) => (
+                <option key={n} value={n}>
+                  {ordinal(n)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {!s && (
+          <label>
+            First month to pay for
+            <select name="since" defaultValue={now}>
+              {[-2, -1, 0, 1, 2].map((n) => (
+                <option key={n} value={addMonths(now, n)}>
+                  {monthName(addMonths(now, n), today)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <button className="btn wide" disabled={busy} aria-busy={busy}>
+          {s ? 'Save' : 'Add the student'}
+        </button>
+      </form>
+      {s && (
+        <>
+          <fieldset>
+            <legend>Months paid</legend>
+            {tickable(s, today).map((m) => (
+              <label className="tick" key={m}>
+                <input
+                  type="checkbox"
+                  checked={ticked.month === m ? ticked.on : isPaid(s, m)}
+                  disabled={busy}
+                  onChange={async (e) => {
+                    const on = e.target.checked;
+                    setTicked({ month: m, on });
+                    await send(
+                      { month: m, paid: on },
+                      on
+                        ? `${s.name} has paid for ${monthName(m, today)}`
+                        : `${monthName(m, today)} is not paid`,
+                      false
+                    );
+                    setTicked({ month: '', on });
+                  }}
+                />
+                {monthName(m, today)}
+              </label>
+            ))}
+          </fieldset>
+          {stopping ? (
+            <div className="stack tight">
+              <p>
+                Stop the monthly fee? {s.name} leaves this list, also with
+                months that are not paid. What you were paid stays in your
+                totals.
+              </p>
+              <div className="actions">
+                <button
+                  className="btn danger"
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    void send({ ended: true }, `${s.name} is off the list`)
+                  }
+                >
+                  Stop the fee
+                </button>
+                <button
+                  className="link"
+                  type="button"
+                  onClick={() => setStopping(false)}
+                >
+                  Keep it
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              className="link"
+              type="button"
+              style={{ justifySelf: 'start' }}
+              onClick={() => setStopping(true)}
+            >
+              Stop the monthly fee
+            </button>
+          )}
+        </>
+      )}
+    </Sheet>
+  );
+}

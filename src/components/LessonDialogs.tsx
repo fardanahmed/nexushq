@@ -7,6 +7,7 @@ import {
   length,
   moment,
   money,
+  price,
   statusText,
   time,
   whatsapp,
@@ -14,7 +15,7 @@ import {
 import type { Actions, Data } from './App';
 import Icon from './Icon';
 
-function Sheet({
+export function Sheet({
   title,
   close,
   children,
@@ -97,7 +98,7 @@ export function Lesson({
           {day(b.start, tz)}, {time(b.start, tz)}
         </p>
         <p>
-          {b.title}, {length(b.minutes)}, {money(b.price, b.currency)}
+          {b.title}, {length(b.minutes)}, {price(b)}
         </p>
         {b.reference && (
           <p>
@@ -277,6 +278,7 @@ export function Lesson({
 export function AddLesson({
   profile,
   bookings,
+  monthly,
   at,
   change,
   close,
@@ -289,7 +291,14 @@ export function AddLesson({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState('');
-  const known = new Map(bookings.map((b) => [b.client.name, b.client]));
+  const paysMonthly = monthly.filter((s) => !s.ended);
+  const known = new Map<string, { phone: string; email?: string }>([
+    ...paysMonthly.map((s) => [s.name, s] as const),
+    ...bookings.map((b) => [b.client.name, b.client] as const),
+  ]);
+  const covered = paysMonthly.some(
+    (s) => s.name.toLowerCase() === name.trim().toLowerCase()
+  );
 
   async function submit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -310,6 +319,7 @@ export function AddLesson({
         start,
         weeks: Number(f.weeks),
         paid: f.paid === 'on',
+        monthly: f.monthly === 'on',
         name,
         phone: f.phone || client?.phone,
         email: client?.email,
@@ -394,10 +404,17 @@ export function AddLesson({
             ))}
           </select>
         </label>
-        <label className="tick">
-          <input name="paid" type="checkbox" />
-          Already paid
-        </label>
+        {covered ? (
+          <label className="tick" key="monthly">
+            <input name="monthly" type="checkbox" defaultChecked />
+            Covered by the monthly fee
+          </label>
+        ) : (
+          <label className="tick" key="paid">
+            <input name="paid" type="checkbox" />
+            Already paid
+          </label>
+        )}
         {error && (
           <p className="error" role="alert">
             {error}
