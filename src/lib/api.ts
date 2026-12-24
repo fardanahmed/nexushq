@@ -63,6 +63,8 @@ export interface CoachBooking {
   status: Status;
   holdUntil: string | null;
   reference: string;
+  // Cancelled after a payment, and the tutor has not settled it yet.
+  owed?: boolean;
   note: string;
   createdAt: string;
   client: { name: string; email: string; phone: string };

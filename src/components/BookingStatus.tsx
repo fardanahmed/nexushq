@@ -142,6 +142,12 @@ export default function BookingStatus({ token }: { token: string }) {
             </a>
           </div>
         )}
+        {b.status === 'cancelled' && b.reference && (
+          <p style={{ marginTop: '0.75rem' }}>
+            You sent a payment with ID <b>{b.reference}</b>. Ask {b.coach.name}{' '}
+            to send it back, or pick a new time and agree to use it there.
+          </p>
+        )}
         {!live && (
           <a className="btn" href={`/book/${b.coach.slug}/`}>
             Pick a new time

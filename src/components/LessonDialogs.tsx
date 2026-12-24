@@ -273,8 +273,10 @@ export function Lesson({
       {part === 'cancel' && (
         <div className="stack">
           <p className="note">
-            The time opens for others. NexusHQ does not send money back, so
-            settle that with {b.client.name}.
+            The time opens for others.{' '}
+            {b.price > 0 &&
+              b.status !== 'held' &&
+              `NexusHQ does not send money back. ${b.client.name} stays on your Home page until you have settled it.`}
           </p>
           <div className="actions">
             <button
@@ -318,6 +320,7 @@ export function AddLesson({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState('');
+  const [taken, setTaken] = useState<string[]>([]);
   const paysMonthly = monthly.filter((s) => !s.ended);
   const known = new Map<string, { phone: string; email?: string }>([
     ...paysMonthly.map((s) => [s.name, s] as const),
@@ -338,6 +341,7 @@ export function AddLesson({
     setBusy(true);
     setError('');
     const client = known.get(name.trim());
+    let missed: string[] = [];
     const failed = await change(
       '/coach/bookings',
       'POST',
@@ -351,12 +355,36 @@ export function AddLesson({
         phone: f.phone || client?.phone,
         email: client?.email,
       },
-      `${name.trim()} is on your calendar`
+      (answer) => {
+        missed = (answer as { taken: string[] }).taken;
+        return `${name.trim()} is on your calendar`;
+      }
     );
     setBusy(false);
     if (failed) setError(failed);
+    else if (missed.length) setTaken(missed);
     else close();
   }
+
+  if (taken.length)
+    return (
+      <Sheet title="Some weeks were not free" close={close}>
+        <p>
+          {name.trim()} is on your calendar for the other weeks. Pick another
+          time for {taken.length === 1 ? 'this one' : 'these'}:
+        </p>
+        <ul>
+          {taken.map((t) => (
+            <li key={t}>
+              {day(t, tz)}, {time(t, tz)}
+            </li>
+          ))}
+        </ul>
+        <button className="btn wide" type="button" onClick={close}>
+          Done
+        </button>
+      </Sheet>
+    );
 
   return (
     <Sheet title="Add a lesson" close={close}>

@@ -96,6 +96,37 @@ test('a new tutor signs up, gets booked and gets paid', async ({
   await expect(page.getByText('Note saved')).toBeVisible();
 });
 
+test('a student cancels after paying, and the tutor settles it', async ({
+  page,
+  browser,
+}) => {
+  const { address } = await makeCoach(page);
+  const sam = await student(browser);
+  await pick(sam, address, 'sam@example.com');
+  await sam.getByRole('button', { name: /^Hold / }).click();
+  await sam.getByLabel(/Transaction ID/).fill('EP 7788');
+  await sam.getByRole('button', { name: 'I have paid' }).click();
+  await expect(
+    sam.getByRole('heading', { name: /being checked/ })
+  ).toBeVisible();
+  await sam.getByRole('button', { name: 'Cancel this booking' }).click();
+  await sam.getByRole('button', { name: 'Cancel the booking' }).click();
+  await expect(
+    sam.getByText('You sent a payment with ID EP 7788')
+  ).toBeVisible();
+
+  await page.reload();
+  await expect(
+    page.getByRole('heading', { name: 'Cancelled after payment' })
+  ).toBeVisible();
+  await expect(page.getByText('If payment EP 7788 reached you')).toBeVisible();
+  await page.getByRole('button', { name: 'It is settled' }).click();
+  await expect(page.getByText('Settled with Sam')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Cancelled after payment' })
+  ).toHaveCount(0);
+});
+
 test('a time taken a moment ago is refused with fresh times', async ({
   page,
   browser,
@@ -147,6 +178,20 @@ test('the tutor adds a weekly lesson, moves one and takes a day off', async ({
   ).toEqual([]);
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(lesson).toHaveAccessibleName(/6:00 pm, Confirmed/);
+
+  // The next two weeks are Hira's at five already.
+  await page.getByRole('button', { name: 'Add a lesson', exact: true }).click();
+  await page.getByLabel('Student', { exact: true }).fill('Omar');
+  await page.getByLabel('Time', { exact: true }).fill('17:00');
+  await page.getByLabel('Repeat').selectOption('4');
+  await page.getByRole('button', { name: 'Add the lesson' }).click();
+  const some = page.getByRole('dialog', { name: 'Some weeks were not free' });
+  await expect(some.getByRole('listitem')).toHaveCount(2);
+  await expect(some.getByRole('listitem').first()).toContainText('5:00 pm');
+  await some.getByRole('button', { name: 'Done' }).click();
+  await expect(
+    page.getByRole('button', { name: /^Omar, Physics/ })
+  ).toHaveCount(1);
 
   const sam = await student(browser);
   await sam.goto(`/book/${address}/`);
