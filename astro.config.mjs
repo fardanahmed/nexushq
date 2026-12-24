@@ -9,8 +9,8 @@ if (existsSync('.env')) process.loadEnvFile();
 const api = process.env.PUBLIC_BACKEND_API_URL;
 
 export default defineConfig({
-  // The address visitors end up on: nexushq.tech redirects to www.
-  site: 'https://www.nexushq.tech',
+  // The one place where the address stands. Pages, sitemap, robots.txt, receipts and the daily check read it from here.
+  site: 'https://till-paid.vercel.app',
   trailingSlash: 'ignore',
   integrations: [
     react(),

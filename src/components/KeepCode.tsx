@@ -27,7 +27,7 @@ export default function KeepCode({
           className="btn"
           target="_blank"
           rel="noopener"
-          href={whatsapp(`My NexusHQ recovery code: ${code}`)}
+          href={whatsapp(`My Till Paid recovery code: ${code}`)}
           onClick={() => setSaved(true)}
         >
           Send it to myself on WhatsApp

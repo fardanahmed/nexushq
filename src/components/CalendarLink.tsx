@@ -68,7 +68,7 @@ export default function CalendarLink({
           </div>
           <p>
             Google does this best on a computer. A new or moved lesson can take
-            up to a day to show there, so your NexusHQ app stays the place to
+            up to a day to show there, so your Till Paid app stays the place to
             look.
           </p>
           <p>

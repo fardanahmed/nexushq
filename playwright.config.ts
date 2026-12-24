@@ -1,8 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// The API runs from the nexushq-backend repository with a throwaway database.
-const backend = process.env.NEXUSHQ_BACKEND_DIR || '../nexushq-backend';
-const port = Number(process.env.NEXUSHQ_API_PORT) || 5000;
+// The API runs from the till-paid-api repository with a throwaway database.
+const backend = process.env.API_DIR || '../till-paid-api';
+const port = Number(process.env.API_PORT) || 5000;
 
 export default defineConfig({
   testDir: './tests/e2e',

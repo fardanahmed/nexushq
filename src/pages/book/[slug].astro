@@ -15,7 +15,7 @@ if (!coach) Astro.response.status = answer?.status === 404 ? 404 : 503;
     <div class="book-body"><BookingPage client:load coach={coach} /></div>
   </Layout>
 ) : (
-  <Layout title="Booking page not found | NexusHQ" description="There is no booking page at this address." noindex bare>
+  <Layout title="Booking page not found | Till Paid" description="There is no booking page at this address." noindex bare>
     <div class="wrap page prose">
       <h1>{answer?.status === 404 ? 'No booking page here' : 'This page is not opening right now'}</h1>
       <p class="lede">{answer?.status === 404 ? 'Check the link with the person who sent it.' : 'Try again in a minute.'}</p>

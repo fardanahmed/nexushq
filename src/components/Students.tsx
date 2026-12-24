@@ -47,7 +47,7 @@ export default function Students({
               save(
                 new File(
                   [sheet({ bookings, monthly, timeZone: tz })],
-                  `nexushq-${dateKey(new Date(), tz)}.csv`,
+                  `till-paid-${dateKey(new Date(), tz)}.csv`,
                   { type: 'text/csv' }
                 )
               )

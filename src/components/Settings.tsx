@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, messageOf, session, type Profile } from '../lib/api';
 import { dateKey, shortDay } from '../lib/format';
 import { pushAgain } from '../lib/push';
+import { host } from '../lib/site';
 import { Hours, Lessons, Payment } from './Fields';
 import Alerts from './Alerts';
 import CalendarLink from './CalendarLink';
@@ -73,7 +74,7 @@ export default function Settings({ profile, saved, say, out }: Props) {
           <div>
             <label htmlFor="slug">Page address</label>
             <div className="affix">
-              <span>nexushq.tech/book/</span>
+              <span>{host()}/book/</span>
               <input
                 id="slug"
                 required

@@ -26,7 +26,8 @@ jobs:
     - name: Speed on a phone
       if: always()
       run: |
+        site=$(node -p "require('fs').readFileSync('astro.config.mjs','utf8').match(/site: '(.*?)'/)[1]")
         for page in "" signup/; do
-          npx --yes lighthouse@13 "https://www.nexushq.tech/$page" --quiet --chrome-flags="--headless=new" --output=json --output-path=r.json || true
+          npx --yes lighthouse@13 "$site/$page" --quiet --chrome-flags="--headless=new" --output=json --output-path=r.json || true
           node -e "const r=require('./r.json'),a=r.audits;console.log('/$page',Object.values(r.categories).map(c=>c.id+' '+Math.round(c.score*100)).join(', '),'LCP',a['largest-contentful-paint'].displayValue,'TBT',a['total-blocking-time'].displayValue)"
         done

@@ -186,7 +186,7 @@ export default function App() {
       <nav className="app-nav" aria-label="Your page">
         <a className="brand" href="/">
           <img src="/favicon.svg" alt="" width="32" height="32" />
-          NexusHQ
+          Till Paid
         </a>
         {(Object.keys(tabs) as Tab[]).map((t) => (
           <a

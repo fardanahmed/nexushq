@@ -1,3 +1,5 @@
+import { host } from './site.ts';
+
 export interface Receipt {
   from: string;
   student: string;
@@ -129,5 +131,5 @@ export function drawReceipt(canvas: HTMLCanvasElement, r: Receipt) {
   c.fillRect(PAD, y, W - 2 * PAD, 3);
   c.fillStyle = '#3b4768';
   c.font = `500 30px ${body}`;
-  c.fillText('Made with nexushq.tech', PAD, y + 82);
+  c.fillText(`Made with ${host()}`, PAD, y + 82);
 }

@@ -10,7 +10,7 @@ self.addEventListener('push', (e) => {
     // A phone expects something to be shown for every push.
   }
   e.waitUntil(
-    self.registration.showNotification(said.title || 'NexusHQ', {
+    self.registration.showNotification(said.title || 'Till Paid', {
       body: said.body || 'Something changed on your calendar.',
       tag: said.tag,
       renotify: Boolean(said.tag),

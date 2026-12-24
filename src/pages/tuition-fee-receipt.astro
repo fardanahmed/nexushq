@@ -2,7 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import ReceiptMaker from '../components/ReceiptMaker';
 const description = 'Make a tuition fee receipt on your phone and send it on WhatsApp as a picture. Free, no sign-up, for JazzCash, Easypaisa, bank transfer or cash.';
-const schema = { '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Tuition fee receipt maker', url: Astro.url.href, description, applicationCategory: 'EducationalApplication', operatingSystem: 'Any', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'PKR' }, publisher: { '@type': 'Organization', name: 'NexusHQ' } };
+const schema = { '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Tuition fee receipt maker', url: Astro.url.href, description, applicationCategory: 'EducationalApplication', operatingSystem: 'Any', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'PKR' }, publisher: { '@type': 'Organization', name: 'Till Paid' } };
 ---
 
 <Layout title="Tuition fee receipt maker, free and no sign-up" {description} {schema}>
@@ -20,9 +20,9 @@ const schema = { '@context': 'https://schema.org', '@type': 'WebApplication', na
         <li>Add the transaction ID if there is one. Then both sides can find the payment again.</li>
         <li>For half a month, write how many lessons it covers.</li>
       </ul>
-      <p>The receipt is your own word that you were paid. NexusHQ does not check the payment, and this is not a tax invoice.</p>
+      <p>The receipt is your own word that you were paid. Till Paid does not check the payment, and this is not a tax invoice.</p>
       <h2>Do you do this every month?</h2>
-      <p>With a free NexusHQ page, your list of students shows who has paid, and each receipt is already filled in. <a href="/try/">Look around first</a>, or read <a href="/guides/monthly-tuition-fees/">how to keep track of monthly fees</a> on paper or in a sheet.</p>
+      <p>With a free Till Paid page, your list of students shows who has paid, and each receipt is already filled in. <a href="/try/">Look around first</a>, or read <a href="/guides/monthly-tuition-fees/">how to keep track of monthly fees</a> on paper or in a sheet.</p>
       <p><a class="btn" href="/signup/">Create your free page</a></p>
     </div>
   </div>

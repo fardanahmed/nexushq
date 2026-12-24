@@ -1,7 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 const title = 'WhatsApp messages for tutors, ready to copy';
-const schema = { '@context': 'https://schema.org', '@type': 'Article', headline: title, datePublished: '2026-12-24', author: { '@type': 'Person', name: 'Fardan Ahmed Khan', url: 'https://fardanahmed.github.io/' }, publisher: { '@type': 'Organization', name: 'NexusHQ' }, mainEntityOfPage: Astro.url.href };
+const schema = { '@context': 'https://schema.org', '@type': 'Article', headline: title, datePublished: '2026-12-24', author: { '@type': 'Person', name: 'Fardan Ahmed Khan', url: 'https://fardanahmed.github.io/' }, publisher: { '@type': 'Organization', name: 'Till Paid' }, mainEntityOfPage: Astro.url.href };
 // {s} student, {a} amount, {m} month, {p} how to pay. The boxes at the top fill them in.
 const groups: [string, [string, string, string][]][] = [
   ['Fees', [
@@ -90,7 +90,7 @@ const parts = (text: string) => text.split(/(\{[samp]\})/).filter(Boolean);
       <li>Send it on the same day every month. Then it is a routine and not a complaint.</li>
     </ul>
     <h2>When the fee is paid</h2>
-    <p><a href="/tuition-fee-receipt/">Make a receipt</a> and send it with your thanks. And if you write these messages for ten students every month, a free NexusHQ page keeps the list: "Remind" opens WhatsApp with the name, the months and the amount already in it.</p>
+    <p><a href="/tuition-fee-receipt/">Make a receipt</a> and send it with your thanks. And if you write these messages for ten students every month, a free Till Paid page keeps the list: "Remind" opens WhatsApp with the name, the months and the amount already in it.</p>
     <p><a class="btn" href="/try/">Look around first</a></p>
   </article>
 </Layout>

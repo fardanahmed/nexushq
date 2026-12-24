@@ -543,7 +543,9 @@ test('what someone taps or types before the script is ready still counts', async
   await page.goto('/signup/', { waitUntil: 'commit' });
   await page.getByLabel('Your name').fill('Bilal Ahmed');
   signUpReady();
-  await expect(page.getByText('nexushq.tech/book/bilal-ahmed')).toBeVisible();
+  await expect(
+    page.getByText('till-paid.vercel.app/book/bilal-ahmed')
+  ).toBeVisible();
   await expect(page.getByLabel('Your name')).toHaveValue('Bilal Ahmed');
 
   const logInReady = await hold('Gate');
@@ -807,7 +809,7 @@ test('settings left open on a phone do not bring back old ones', async ({
   await expect(teach).toBeVisible();
 
   // The same tutor on a computer.
-  const api = `http://localhost:${process.env.NEXUSHQ_API_PORT ?? 5000}/api`;
+  const api = `http://localhost:${process.env.API_PORT ?? 5000}/api`;
   const login = await page.request.post(`${api}/auth/login`, {
     data: { email, password: PASSWORD },
   });
@@ -1090,7 +1092,7 @@ test('a push message shows the lesson and opens only our own pages', async ({
   const { origin } = new URL(page.url());
   expect(shown).toEqual([
     ['New booking', 'Sana, Maths', 'b1'],
-    ['NexusHQ', 'Something changed on your calendar.', undefined],
+    ['Till Paid', 'Something changed on your calendar.', undefined],
     `${origin}/app/#students`,
     origin,
   ]);

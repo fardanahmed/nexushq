@@ -1,4 +1,4 @@
-// One small client for the NexusHQ API.
+// One small client for the Till Paid API.
 export const API = (import.meta.env.PUBLIC_BACKEND_API_URL || '').replace(
   /\/$/,
   ''
@@ -144,7 +144,7 @@ export async function api<T>(
   } catch {
     throw new ApiError(
       0,
-      'Could not reach NexusHQ. Check your connection and try again.'
+      'Could not reach Till Paid. Check your connection and try again.'
     );
   }
   if (response.status === 204) return undefined as T;
@@ -152,7 +152,8 @@ export async function api<T>(
   if (!response.ok || !data)
     throw new ApiError(
       response.status,
-      data?.message ?? 'NexusHQ did not answer properly. Try again in a minute.'
+      data?.message ??
+        'Till Paid did not answer properly. Try again in a minute.'
     );
   return data as T;
 }

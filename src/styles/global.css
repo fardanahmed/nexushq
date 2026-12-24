@@ -365,6 +365,18 @@ input[type='radio'] {
 .affix input:focus {
   outline: 0;
 }
+/* On a phone the address stands on its own line, so there is room to type the name under it. */
+@media (max-width: 36rem) {
+  .affix:has(input) {
+    flex-wrap: wrap;
+  }
+  .affix:has(input) span {
+    padding-top: 0.5rem;
+  }
+  .affix input {
+    padding-left: 0.875rem;
+  }
+}
 .error,
 .note {
   padding: 0.75rem 1rem;
