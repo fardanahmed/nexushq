@@ -74,6 +74,7 @@ test('a student books, pays, and the tutor confirms', async ({
     .locator('.check', { hasText: 'LIVE 0001' })
     .getByRole('button', { name: 'Payment received' })
     .click();
+  await expect(page.getByText('Live Check is confirmed')).toBeVisible();
   await sam.reload();
   await expect(
     sam.getByRole('heading', { name: 'You are booked' })
