@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, messageOf, session, wake } from '../lib/api';
 
 // Sign up and log in share one form. The page decides which one it is.
 export default function Gate({ fresh }: { fresh: boolean }) {
   const [name, setName] = useState('');
+  const typed = useRef<HTMLInputElement>(null);
   const [show, setShow] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -11,6 +12,8 @@ export default function Gate({ fresh }: { fresh: boolean }) {
   useEffect(() => {
     if (session.get()) location.replace('/app/');
     else wake();
+    // Keep a name that was typed before this script was ready.
+    if (typed.current?.value) setName(typed.current.value);
   }, []);
 
   async function submit(e: React.SyntheticEvent<HTMLFormElement>) {
@@ -53,11 +56,17 @@ export default function Gate({ fresh }: { fresh: boolean }) {
               {fresh ? 'Log in' : 'Sign up'}
             </a>
           </p>
+          {fresh && (
+            <p>
+              Not sure yet? <a href="/try/">Look around first</a>
+            </p>
+          )}
         </div>
         {fresh && (
           <label>
             Your name
             <input
+              ref={typed}
               name="name"
               autoComplete="name"
               required

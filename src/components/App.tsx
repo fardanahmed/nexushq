@@ -47,6 +47,14 @@ export interface Actions {
   ) => Promise<string>;
 }
 
+const closes = (iso: string) =>
+  new Date(iso).toLocaleString('en-GB', {
+    weekday: 'long',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  });
+
 const out = () => {
   session.clear();
   location.assign('/login/');
@@ -172,6 +180,15 @@ export default function App() {
               >
                 Try again
               </button>
+            </p>
+          )}
+          {data?.profile.demoUntil && (
+            <p className="note">
+              This is a test account. The students are made up, so press
+              anything. It closes on {closes(data.profile.demoUntil)}.{' '}
+              <a href="/signup/" onClick={session.clear}>
+                Create your own page
+              </a>
             </p>
           )}
           {!data && !error && (

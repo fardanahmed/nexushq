@@ -12,6 +12,7 @@ const pages = [
   '/privacy/',
   '/terms/',
   '/signup/',
+  '/try/',
 ];
 const appPages = ['/login/', '/book/demo-tutor/', '/booking/demo-ZainAli-2/'];
 const tabs = ['today', 'calendar', 'students', 'settings'];

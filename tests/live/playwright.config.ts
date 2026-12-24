@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Runs against the site people use, not a local copy. It makes no account and no booking.
+// Runs against the site people use, not a local copy. Its booking lives in a test account that is deleted after a day.
 export default defineConfig({
   retries: 2,
   reporter: 'list',

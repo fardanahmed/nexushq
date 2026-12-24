@@ -24,6 +24,8 @@ export interface CoachPage {
   currency: string;
   holdHours: number;
   sessionTypes: SessionType[];
+  // A test account with made-up data.
+  demo?: boolean;
 }
 export interface Profile extends CoachPage {
   email: string;
@@ -31,6 +33,8 @@ export interface Profile extends CoachPage {
   meetingLink: string;
   windows: OpenWindow[];
   daysOff: string[];
+  // When a test account closes. Empty for real ones.
+  demoUntil?: string | null;
 }
 export interface ClientBooking {
   monthly?: boolean;
@@ -43,7 +47,7 @@ export interface ClientBooking {
   holdUntil: string | null;
   reference: string;
   client: { name: string };
-  coach: { name: string; slug: string; timeZone: string };
+  coach: { name: string; slug: string; timeZone: string; demo?: boolean };
   payInstructions: string;
   meetingLink: string;
 }

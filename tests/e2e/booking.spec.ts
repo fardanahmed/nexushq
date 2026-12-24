@@ -276,3 +276,70 @@ test('a tutor collects a monthly fee and adds a lesson it covers', async ({
     page.getByRole('button', { name: 'Edit Bilal Ahmed' })
   ).toHaveCount(0);
 });
+
+test('a visitor opens a test account, checks a payment and books a time', async ({
+  page,
+  browser,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Look around first' }).click();
+  await expect(page.getByText('This is a test account')).toBeVisible();
+  await page.getByRole('button', { name: 'Payment received' }).first().click();
+  await expect(page.getByText('Payments to check')).toBeHidden();
+
+  await page.goto('/app/#settings');
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Account' })).toBeHidden();
+  const address = await page.getByLabel(/address/i).inputValue();
+
+  const sam = await student(browser);
+  await sam.goto(`/book/${address}/`);
+  await expect(sam.getByText('Do not send money')).toBeVisible();
+  await sam.getByRole('radio', { name: /Maths lesson/ }).check();
+  await sam.locator('.month input:not(:disabled)').last().check();
+  await sam.getByRole('radio', { name: 'pm' }).first().check();
+  await sam.getByLabel('Your name').fill('Sam');
+  await sam.getByLabel('Email').fill('sam@example.com');
+  await sam.getByRole('button', { name: /^Hold / }).click();
+  await expect(sam.getByRole('heading', { name: /held/ })).toBeVisible();
+  await expect(sam.getByText('Do not send money')).toBeVisible();
+
+  // A signed-in tutor keeps their own account.
+  await page.goto('/try/');
+  await page.getByRole('button', { name: 'Open a test account' }).click();
+  await page.goto('/app/#settings');
+  await expect(page.getByLabel(/address/i)).toHaveValue(address);
+
+  await page.getByRole('link', { name: 'Create your own page' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Create your page' })
+  ).toBeVisible();
+});
+
+test('what someone taps or types before the script is ready still counts', async ({
+  page,
+}) => {
+  // Holds the page's own script back until ready() is called, like a slow connection.
+  const hold = async (name: string) => {
+    let ready = () => {};
+    const gate = new Promise<void>((done) => (ready = done));
+    await page.route(new RegExp(`/${name}\\.`), async (route) => {
+      await gate;
+      await route.continue();
+    });
+    return () => ready();
+  };
+  const bookingReady = await hold('BookingPage');
+  await page.goto('/book/demo-tutor/', { waitUntil: 'commit' });
+  await page.getByRole('radio', { name: /Maths lesson/ }).check();
+  await expect(page.locator('.month')).toBeHidden();
+  bookingReady();
+  await expect(page.locator('.month')).toBeVisible();
+
+  const signUpReady = await hold('Gate');
+  await page.goto('/signup/', { waitUntil: 'commit' });
+  await page.getByLabel('Your name').fill('Bilal Ahmed');
+  signUpReady();
+  await expect(page.getByText('nexushq.tech/book/bilal-ahmed')).toBeVisible();
+  await expect(page.getByLabel('Your name')).toHaveValue('Bilal Ahmed');
+});
