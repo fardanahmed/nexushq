@@ -1,328 +1,286 @@
 import { useState } from 'react';
-import {
-  api,
-  messageOf,
-  type OpenWindow,
-  type Profile,
-  type SessionType,
-} from '../lib/api';
+import { api, messageOf, session, type Profile } from '../lib/api';
+import { dateKey, shortDay } from '../lib/format';
+import { Hours, Lessons, Payment } from './Fields';
 
-const week = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-];
-const order = [1, 2, 3, 4, 5, 6, 0];
-const zones = Intl.supportedValuesOf('timeZone');
-
-export default function Settings({
-  profile,
-  saved,
-}: {
+interface Props {
   profile: Profile;
   saved: (p: Profile) => void;
-}) {
-  const [p, setP] = useState(() => ({
-    ...profile,
-    sessionTypes: profile.sessionTypes.length
-      ? profile.sessionTypes
-      : [{ title: 'One hour lesson', minutes: 60, price: 0 }],
-  }));
-  const [state, setState] = useState('');
+  say: (text: string) => void;
+  out: () => void;
+}
+
+export default function Settings({ profile, saved, say, out }: Props) {
+  const [p, setP] = useState(profile);
   const [error, setError] = useState('');
-  const set = (part: Partial<typeof p>) => {
-    setP({ ...p, ...part });
-    setState('');
-  };
-  const setType = (i: number, part: Partial<SessionType>) =>
-    set({
-      sessionTypes: p.sessionTypes.map((t, n) =>
-        n === i ? { ...t, ...part } : t
-      ),
-    });
-  const setWindow = (w: OpenWindow, part: Partial<OpenWindow>) =>
-    set({ windows: p.windows.map((x) => (x === w ? { ...x, ...part } : x)) });
+  const [busy, setBusy] = useState(false);
+  const [off, setOff] = useState('');
+  const set = (part: Partial<Profile>) => setP({ ...p, ...part });
+  const today = dateKey(new Date(), p.timeZone);
+  const changed = JSON.stringify(p) !== JSON.stringify(profile);
 
   async function save(e: React.SyntheticEvent) {
     e.preventDefault();
     setError('');
-    setState('Saving');
+    setBusy(true);
     try {
-      saved(
-        await api<Profile>('/coach/profile', {
-          method: 'PUT',
-          body: p,
-          signedIn: true,
-        })
-      );
-      setState('Saved');
+      const fresh = await api<Profile>('/coach/profile', {
+        method: 'PUT',
+        body: { ...p, daysOff: p.daysOff.filter((d) => d >= today) },
+        signedIn: true,
+      });
+      setP(fresh);
+      saved(fresh);
+      say('Settings saved');
     } catch (err) {
-      setState('');
       setError(messageOf(err));
     }
+    setBusy(false);
   }
 
   return (
-    <form className="stack settings" onSubmit={save}>
-      <fieldset>
-        <legend>What you offer</legend>
-        {p.sessionTypes.map((t, i) => (
-          <div className="row" key={t._id ?? i}>
-            <label className="grow">
-              Session
+    <>
+      <h1>Settings</h1>
+      <form className="stack" onSubmit={save}>
+        <section className="card">
+          <h2>Your page</h2>
+          <label>
+            Name
+            <input
+              required
+              maxLength={80}
+              value={p.name}
+              onChange={(e) => set({ name: e.target.value })}
+            />
+          </label>
+          <label>
+            What you teach
+            <input
+              maxLength={160}
+              placeholder="Maths for school and college"
+              value={p.headline}
+              onChange={(e) => set({ headline: e.target.value })}
+            />
+          </label>
+          <div>
+            <label htmlFor="slug">Page address</label>
+            <div className="affix">
+              <span>nexushq.tech/book/</span>
               <input
+                id="slug"
                 required
-                maxLength={80}
-                value={t.title}
-                onChange={(e) => setType(i, { title: e.target.value })}
+                minLength={3}
+                maxLength={40}
+                pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                title="Small letters, numbers and dashes"
+                value={p.slug}
+                onChange={(e) => set({ slug: e.target.value.toLowerCase() })}
               />
-            </label>
+            </div>
+            {p.slug !== profile.slug && (
+              <p className="hint">
+                Links you have already shared will stop working.
+              </p>
+            )}
+          </div>
+        </section>
+        <section className="card">
+          <h2>Lessons</h2>
+          <Lessons p={p} set={set} />
+        </section>
+        <section className="card">
+          <h2>Hours</h2>
+          <Hours p={p} set={set} />
+        </section>
+        <section className="card">
+          <h2>Days off</h2>
+          <p>Nobody can book on these days. Lessons already booked stay.</p>
+          <div className="actions" style={{ alignItems: 'flex-end' }}>
             <label>
-              Minutes
+              Date
               <input
-                type="number"
-                required
-                min={15}
-                max={240}
-                step={15}
-                value={t.minutes}
-                onChange={(e) =>
-                  setType(i, { minutes: e.target.valueAsNumber || 0 })
-                }
-              />
-            </label>
-            <label>
-              Price
-              <input
-                type="number"
-                required
-                min={0}
-                max={10000000}
-                step={1}
-                value={t.price}
-                onChange={(e) =>
-                  setType(i, { price: e.target.valueAsNumber || 0 })
-                }
+                type="date"
+                min={today}
+                value={off}
+                onChange={(e) => setOff(e.target.value)}
               />
             </label>
             <button
-              className="link"
+              className="btn line"
               type="button"
-              onClick={() =>
-                set({ sessionTypes: p.sessionTypes.filter((_, n) => n !== i) })
-              }
+              disabled={!off || p.daysOff.includes(off)}
+              onClick={() => {
+                set({ daysOff: [...p.daysOff, off].sort() });
+                setOff('');
+              }}
             >
-              Remove<span className="sr-only"> {t.title}</span>
+              Add a day off
             </button>
           </div>
-        ))}
-        <div className="row">
-          <button
-            className="btn line"
-            type="button"
-            disabled={p.sessionTypes.length >= 10}
-            onClick={() =>
-              set({
-                sessionTypes: [
-                  ...p.sessionTypes,
-                  { title: '', minutes: 60, price: 0 },
-                ],
-              })
-            }
-          >
-            Add a session
-          </button>
-          <label>
-            Currency
-            <input
-              required
-              pattern="[A-Z]{3}"
-              maxLength={3}
-              value={p.currency}
-              onChange={(e) => set({ currency: e.target.value.toUpperCase() })}
-            />
-          </label>
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>When you are open</legend>
-        {order.map((d) => {
-          const hours = p.windows.filter((w) => w.day === d);
-          return (
-            <div className="open" key={d}>
-              <label className="tick">
-                <input
-                  type="checkbox"
-                  checked={!!hours.length}
-                  onChange={(e) =>
-                    set({
-                      windows: e.target.checked
-                        ? [
-                            ...p.windows,
-                            { day: d, start: '16:00', end: '20:00' },
-                          ]
-                        : p.windows.filter((w) => w.day !== d),
-                    })
-                  }
-                />
-                {week[d]}
-              </label>
-              <div>
-                {hours.map((w, i) => (
-                  <div className="row" key={i}>
-                    <label>
-                      <span className="sr-only">{week[d]} from</span>
-                      <input
-                        type="time"
-                        step={900}
-                        required
-                        value={w.start}
-                        onChange={(e) =>
-                          setWindow(w, { start: e.target.value })
-                        }
-                      />
-                    </label>
-                    <span>to</span>
-                    <label>
-                      <span className="sr-only">{week[d]} until</span>
-                      <input
-                        type="time"
-                        step={900}
-                        required
-                        value={w.end}
-                        onChange={(e) => setWindow(w, { end: e.target.value })}
-                      />
-                    </label>
-                    {i > 0 && (
-                      <button
-                        className="link"
-                        type="button"
-                        onClick={() =>
-                          set({ windows: p.windows.filter((x) => x !== w) })
-                        }
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
-                ))}
-                {hours.length > 0 && hours.length < 3 && (
+          <ul>
+            {p.daysOff
+              .filter((d) => d >= today)
+              .map((d) => (
+                <li key={d} className="between">
+                  {shortDay(`${d}T12:00:00Z`, 'UTC')}
                   <button
                     className="link"
                     type="button"
                     onClick={() =>
-                      set({
-                        windows: [
-                          ...p.windows,
-                          { day: d, start: '20:00', end: '21:00' },
-                        ],
-                      })
+                      set({ daysOff: p.daysOff.filter((x) => x !== d) })
                     }
                   >
-                    Add more hours<span className="sr-only"> on {week[d]}</span>
+                    Remove<span className="sr-only"> {d}</span>
                   </button>
-                )}
-              </div>
-            </div>
-          );
-        })}
-        <label>
-          Your time zone
-          <select
-            value={p.timeZone}
-            onChange={(e) => set({ timeZone: e.target.value })}
+                </li>
+              ))}
+          </ul>
+        </section>
+        <section className="card">
+          <h2>Getting paid</h2>
+          <Payment p={p} set={set} />
+        </section>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {changed && (
+          <div className="save-bar">
+            You have unsaved changes
+            <button className="btn sun" disabled={busy} aria-busy={busy}>
+              Save settings
+            </button>
+          </div>
+        )}
+      </form>
+      <Account email={profile.email} say={say} out={out} />
+    </>
+  );
+}
+
+function Account({
+  email,
+  say,
+  out,
+}: {
+  email: string;
+  say: (t: string) => void;
+  out: () => void;
+}) {
+  const [part, setPart] = useState<'' | 'password' | 'delete'>('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.SyntheticEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const body = Object.fromEntries(new FormData(e.currentTarget));
+    setBusy(true);
+    setError('');
+    try {
+      if (part === 'password') {
+        session.set(
+          (
+            await api<{ token: string }>('/auth/password', {
+              method: 'PUT',
+              body,
+              signedIn: true,
+            })
+          ).token
+        );
+        say('Password changed. Other devices are logged out.');
+        setPart('');
+      } else {
+        await api('/auth/account', { method: 'DELETE', body, signedIn: true });
+        out();
+      }
+    } catch (err) {
+      setError(messageOf(err));
+    }
+    setBusy(false);
+  }
+
+  return (
+    <section className="card">
+      <h2>Account</h2>
+      <p>{email}</p>
+      {part === '' ? (
+        <div className="actions" style={{ gap: '1.25rem' }}>
+          <button className="btn line" type="button" onClick={out}>
+            Log out
+          </button>
+          <button
+            className="link"
+            type="button"
+            onClick={() => setPart('password')}
           >
-            {(zones.includes(p.timeZone) ? zones : [p.timeZone, ...zones]).map(
-              (z) => (
-                <option key={z}>{z}</option>
-              )
-            )}
-          </select>
-        </label>
-      </fieldset>
-
-      <fieldset>
-        <legend>How clients pay you</legend>
-        <label>
-          Payment details, shown only to people who have booked
-          <textarea
-            rows={4}
-            maxLength={1000}
-            value={p.payInstructions}
-            placeholder={'JazzCash: your number\nBank: IBAN and account name'}
-            onChange={(e) => set({ payInstructions: e.target.value })}
-          />
-        </label>
-        <label>
-          Hours to hold an unpaid time
-          <input
-            type="number"
-            required
-            min={1}
-            max={72}
-            value={p.holdHours}
-            onChange={(e) => set({ holdHours: e.target.valueAsNumber || 1 })}
-          />
-        </label>
-        <label>
-          Meeting link, shown after you confirm
-          <input
-            type="url"
-            pattern="https://.*"
-            maxLength={500}
-            placeholder="https://"
-            value={p.meetingLink}
-            onChange={(e) => set({ meetingLink: e.target.value })}
-          />
-        </label>
-      </fieldset>
-
-      <fieldset>
-        <legend>Your page</legend>
-        <label>
-          Name
-          <input
-            required
-            maxLength={80}
-            value={p.name}
-            onChange={(e) => set({ name: e.target.value })}
-          />
-        </label>
-        <label>
-          What you teach
-          <input
-            maxLength={160}
-            value={p.headline}
-            onChange={(e) => set({ headline: e.target.value })}
-          />
-        </label>
-        <label>
-          Page address: nexushq.tech/book/
-          <input
-            required
-            minLength={3}
-            maxLength={40}
-            pattern="[a-z0-9]+(-[a-z0-9]+)*"
-            value={p.slug}
-            onChange={(e) => set({ slug: e.target.value.toLowerCase() })}
-          />
-        </label>
-      </fieldset>
-
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
+            Change the password
+          </button>
+          <button
+            className="link"
+            type="button"
+            onClick={() => setPart('delete')}
+          >
+            Delete the account
+          </button>
+        </div>
+      ) : (
+        <form className="stack" style={{ maxWidth: '26rem' }} onSubmit={submit}>
+          {part === 'delete' && (
+            <p className="note">
+              This deletes your page, your students' bookings and your notes. It
+              cannot be undone.
+            </p>
+          )}
+          <label>
+            Your current password
+            <input
+              name="current"
+              type="password"
+              autoComplete="current-password"
+              required
+              maxLength={72}
+            />
+          </label>
+          {part === 'password' && (
+            <label>
+              New password (8 characters or more)
+              <input
+                name="next"
+                type="password"
+                autoComplete="new-password"
+                required
+                minLength={8}
+                maxLength={72}
+              />
+            </label>
+          )}
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="actions">
+            <button
+              className={`btn ${part === 'delete' ? 'danger' : ''}`}
+              disabled={busy}
+              aria-busy={busy}
+            >
+              {part === 'delete' ? 'Delete everything' : 'Change the password'}
+            </button>
+            <button
+              className="btn line"
+              type="button"
+              onClick={() => {
+                setPart('');
+                setError('');
+              }}
+            >
+              Go back
+            </button>
+          </div>
+        </form>
       )}
-      <div className="actions">
-        <button className="btn">Save settings</button>
-        <span role="status">{state}</span>
-      </div>
-    </form>
+    </section>
   );
 }

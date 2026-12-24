@@ -1,35 +1,47 @@
 ---
-import '@fontsource-variable/bricolage-grotesque/opsz.css';
+import '@fontsource-variable/gabarito/index.css';
+import '@fontsource-variable/figtree/index.css';
 import '../styles/global.css';
-import font from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-opsz-normal.woff2?url';
+import display from '@fontsource-variable/gabarito/files/gabarito-latin-wght-normal.woff2?url';
+import text from '@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?url';
+import Logo from '../components/Logo.astro';
+import { API } from '../lib/api';
 
 interface Props {
   title: string;
   description: string;
   schema?: Record<string, unknown>;
   noindex?: boolean;
-  // App and booking pages: only the logo at the top, no marketing links.
+  // Booking and form pages: only the logo at the top, no marketing links.
   bare?: boolean;
+  // The tutor's app brings its own navigation.
+  chrome?: boolean;
+  // Off where the address itself is a secret, like a student's own booking link.
+  count?: boolean;
 }
-const { title, description, schema, noindex, bare } = Astro.props;
+const { title, description, schema, noindex, bare, chrome = true, count = true } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const links = [
+  { href: '/#how', label: 'How it works' },
   { href: '/guides/jazzcash-easypaisa-online-classes/', label: 'Taking payments' },
-  { href: '/calendly-alternative/', label: 'NexusHQ or Calendly' },
+  { href: '/calendly-alternative/', label: 'Compare' },
 ];
+const here = (href: string) => (Astro.url.pathname === href ? 'page' : undefined);
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
     {noindex ? <><meta name="robots" content="noindex" /><meta name="referrer" content="origin" /></> : <link rel="canonical" href={canonical} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
-    <meta name="theme-color" content="#ffc933" />
+    <link rel="preload" href={display} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={text} as="font" type="font/woff2" crossorigin />
+    {(bare || !chrome) && API && <link rel="preconnect" href={API} crossorigin />}
+    <meta name="theme-color" content="#1f5eff" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="NexusHQ" />
     <meta property="og:title" content={title} />
@@ -38,30 +50,42 @@ const links = [
     <meta property="og:image" content={new URL('/og.png', Astro.site)} />
     <meta name="twitter:card" content="summary_large_image" />
     {schema && <script type="application/ld+json" is:inline set:html={JSON.stringify(schema).replace(/</g, '\\u003c')} />}
+    {/* Vercel Web Analytics: page views only, no cookies. Vercel serves this file, so it exists only on the live site. */}
+    {count && import.meta.env.PROD && <script is:inline defer src="/_vercel/insights/script.js"></script>}
   </head>
   <body>
-    <a href="#main" class="btn sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-10">Skip to content</a>
-    <header class="top">
-      <div class="wrap">
-        <a class="brand" href="/">
-          <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 35V5l9 0v30z" fill="#12382b" /><path d="M25 35V5h9v30z" fill="#12382b" /><path d="M6 5h9l19 24v6l-7-2z" fill="#fff" stroke="#12382b" stroke-width="2.5" stroke-linejoin="round" /><path d="M30.500 34l3.500 1v-3.500z" fill="#12382b" /></svg>
-          NexusHQ
-        </a>
-        {!bare && (
-          <nav aria-label="Main">
-            {links.map((l) => <a href={l.href} aria-current={Astro.url.pathname === l.href ? 'page' : undefined}>{l.label}</a>)}
-            <a href="/app/">Sign in</a>
-          </nav>
-        )}
-      </div>
-    </header>
+    <a href="#main" class="btn sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50">Skip to content</a>
+    {chrome && (
+      <header class="top">
+        <div class="wrap">
+          <a class="brand" href="/"><Logo />NexusHQ</a>
+          {!bare && (
+            <>
+              <nav aria-label="Main">
+                {links.map((l) => <a href={l.href} aria-current={here(l.href)}>{l.label}</a>)}
+              </nav>
+              <a class="login" href="/login/">Log in</a>
+              <a class="btn" href="/signup/">Sign up</a>
+              <details class="menu">
+                <summary aria-label="Menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></summary>
+                <ul>
+                  {links.map((l) => <li><a href={l.href} aria-current={here(l.href)}>{l.label}</a></li>)}
+                  <li><a href="/login/">Log in</a></li>
+                </ul>
+              </details>
+            </>
+          )}
+          <slot name="top" />
+        </div>
+      </header>
+    )}
     <main id="main"><slot /></main>
-    {!bare && (
+    {chrome && !bare && (
       <footer class="foot">
         <div class="wrap">
           <div>
-            <p class="big">NexusHQ</p>
-            <p>A booking page for tutors and coaches who are paid by bank transfer.</p>
+            <p class="brand"><Logo />NexusHQ</p>
+            <p class="mt-3 max-w-sm">A booking page for tutors and coaches who are paid by bank transfer, JazzCash or Easypaisa.</p>
           </div>
           <ul>
             <li><a href="/guides/jazzcash-easypaisa-online-classes/">Taking JazzCash and Easypaisa</a></li>
@@ -79,3 +103,10 @@ const links = [
     )}
   </body>
 </html>
+
+<script>
+  // The phone menu closes when a link inside it only jumps down the same page.
+  document.querySelector('.menu')?.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('a')) (e.currentTarget as HTMLDetailsElement).open = false;
+  });
+</script>

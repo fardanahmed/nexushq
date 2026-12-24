@@ -30,6 +30,7 @@ export interface Profile extends CoachPage {
   payInstructions: string;
   meetingLink: string;
   windows: OpenWindow[];
+  daysOff: string[];
 }
 export interface ClientBooking {
   title: string;
@@ -57,6 +58,7 @@ export interface CoachBooking {
   holdUntil: string | null;
   reference: string;
   note: string;
+  createdAt: string;
   client: { name: string; email: string; phone: string };
 }
 
@@ -97,6 +99,7 @@ export async function api<T>(
       'Could not reach NexusHQ. Check your connection and try again.'
     );
   }
+  if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => null);
   if (!response.ok || !data)
     throw new ApiError(
@@ -105,6 +108,11 @@ export async function api<T>(
     );
   return data as T;
 }
+
+// The API sleeps when nobody uses it. Waking it while someone types makes the button answer at once.
+export const wake = () => {
+  void fetch(`${API}/api/ready`).catch(() => undefined);
+};
 
 export const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : 'Something went wrong. Try again.';

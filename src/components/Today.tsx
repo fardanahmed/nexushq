@@ -1,0 +1,289 @@
+import { useState } from 'react';
+import type { CoachBooking } from '../lib/api';
+import {
+  dateKey,
+  day,
+  money,
+  shortDay,
+  statusText,
+  time,
+  whatsapp,
+} from '../lib/format';
+import type { Actions, Data, Visits } from './App';
+import Icon from './Icon';
+import Share from './Share';
+
+const DAY = 86_400_000;
+
+export const total = (items: CoachBooking[], currency: string) => {
+  const sums = new Map<string, number>();
+  for (const b of items)
+    sums.set(b.currency, (sums.get(b.currency) ?? 0) + b.price);
+  const paid = [...sums].filter(([, n]) => n > 0);
+  return paid.length
+    ? paid.map(([c, n]) => money(n, c)).join(' + ')
+    : `${currency} 0`;
+};
+
+export default function Today({
+  profile,
+  bookings,
+  visits,
+  open,
+  add,
+  change,
+}: Data & Actions) {
+  const tz = profile.timeZone;
+  const now = new Date();
+  const today = dateKey(now, tz);
+  const month = today.slice(0, 7);
+  const recent = new Date(now.getTime() - 30 * DAY).toISOString();
+  const live = bookings
+    .filter(
+      (b) =>
+        b.status === 'held' || b.status === 'sent' || b.status === 'confirmed'
+    )
+    .sort((a, b) => a.start.localeCompare(b.start));
+  const toCheck = live.filter((b) => b.status === 'sent');
+  const next = live
+    .filter((b) => Date.parse(b.start) + b.minutes * 60_000 > now.getTime())
+    .slice(0, 6);
+  const count = next.filter((b) => dateKey(b.start, tz) === today).length;
+
+  return (
+    <>
+      <div className="between">
+        <div>
+          <h1>{day(now, tz)}</h1>
+          <p>
+            {count === 0
+              ? 'No more lessons today.'
+              : count === 1
+                ? 'One more lesson today.'
+                : `${count} more lessons today.`}
+          </p>
+        </div>
+        <button className="btn" type="button" onClick={() => add()}>
+          <Icon name="plus" />
+          Add a lesson
+        </button>
+      </div>
+
+      {toCheck.length > 0 && (
+        <section className="stack" aria-labelledby="to-check">
+          <h2 id="to-check">Payments to check</h2>
+          {toCheck.map((b) => (
+            <Check key={b._id} b={b} tz={tz} change={change} />
+          ))}
+        </section>
+      )}
+
+      <dl className="tiles">
+        <div>
+          <dt>
+            Paid lessons in{' '}
+            {new Intl.DateTimeFormat('en-GB', {
+              month: 'long',
+              timeZone: tz,
+            }).format(now)}
+          </dt>
+          <dd>
+            {total(
+              bookings.filter(
+                (b) =>
+                  b.status === 'confirmed' &&
+                  dateKey(b.start, tz).startsWith(month)
+              ),
+              profile.currency
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt>Waiting for payment</dt>
+          <dd>
+            {total(
+              live.filter((b) => b.status !== 'confirmed'),
+              profile.currency
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt>Lessons booked in 30 days</dt>
+          <dd>{bookings.filter((b) => b.createdAt > recent).length}</dd>
+        </div>
+        <div>
+          <dt>Page visits in 30 days</dt>
+          <dd>{visits.reduce((n, v) => n + v.count, 0)}</dd>
+        </div>
+      </dl>
+
+      {!profile.payInstructions && (
+        <p className="note">
+          Students can't see how to pay you yet.{' '}
+          <a href="#settings">Add your payment details</a>
+        </p>
+      )}
+
+      <div className="two">
+        <section className="card">
+          <h2>Next lessons</h2>
+          {next.length ? (
+            <ul className="rows">
+              {next.map((b) => (
+                <li key={b._id}>
+                  <button
+                    className="row-btn"
+                    type="button"
+                    onClick={() => open(b._id)}
+                  >
+                    <span>
+                      <b>{time(b.start, tz)}</b>
+                      <br />
+                      {dateKey(b.start, tz) === today
+                        ? 'Today'
+                        : shortDay(b.start, tz)}
+                    </span>
+                    <span>
+                      <b>{b.client.name}</b>
+                      <br />
+                      {b.title}
+                    </span>
+                    <span className={`pill ${b.status}`}>
+                      {statusText[b.status]}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>Nothing booked yet. Share your page to get the first one.</p>
+          )}
+        </section>
+        <div className="stack">
+          <section className="card">
+            <h2>Your booking page</h2>
+            <Share slug={profile.slug} />
+          </section>
+          <Chart visits={visits} today={today} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Check({
+  b,
+  tz,
+  change,
+}: {
+  b: CoachBooking;
+  tz: string;
+  change: Actions['change'];
+}) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="check">
+      <div>
+        <p className="big">
+          {b.client.name}, {money(b.price, b.currency)}
+        </p>
+        <p>
+          Look for ID <b>{b.reference}</b> in your bank or wallet app.
+        </p>
+        <p className="quiet">
+          {b.title}, {day(b.start, tz)} at {time(b.start, tz)}
+        </p>
+      </div>
+      <div className="actions">
+        <button
+          className="btn paid"
+          type="button"
+          disabled={busy}
+          aria-busy={busy}
+          onClick={async () => {
+            setBusy(true);
+            await change(
+              `/coach/bookings/${b._id}`,
+              'PATCH',
+              { action: 'confirm' },
+              `${b.client.name} is confirmed`
+            );
+            setBusy(false);
+          }}
+        >
+          Payment received
+        </button>
+        <a
+          className="btn line"
+          href={whatsapp(
+            `Hi ${b.client.name}, I cannot find your payment with ID ${b.reference}. Could you check it?`,
+            b.client.phone
+          )}
+        >
+          Not there? Ask {b.client.name}
+        </a>
+      </div>
+    </div>
+  );
+}
+
+function Chart({ visits, today }: { visits: Visits[]; today: string }) {
+  const [at, setAt] = useState(-1);
+  const counts = new Map(visits.map((v) => [v.day, v.count]));
+  const days = Array.from({ length: 30 }, (_, i) => {
+    const key = new Date(Date.parse(`${today}T12:00:00Z`) - (29 - i) * DAY)
+      .toISOString()
+      .slice(0, 10);
+    return { key, count: counts.get(key) ?? 0 };
+  });
+  const top = Math.max(...days.map((d) => d.count), 1);
+  const label = (key: string) => shortDay(`${key}T12:00:00Z`, 'UTC');
+  const words = (n: number) => (n === 1 ? '1 visit' : `${n} visits`);
+  return (
+    <section className="card">
+      <div className="between">
+        <h2>Page visits per day</h2>
+        <p className="quiet">
+          {at < 0
+            ? `Busiest day: ${words(Math.max(...days.map((d) => d.count)))}`
+            : `${label(days[at].key)}: ${words(days[at].count)}`}
+        </p>
+      </div>
+      <div className="bars" aria-hidden="true" onPointerLeave={() => setAt(-1)}>
+        {days.map((d, i) => (
+          <i
+            key={d.key}
+            onPointerEnter={() => setAt(i)}
+            style={{ '--v': d.count / top } as React.CSSProperties}
+          />
+        ))}
+      </div>
+      <p className="between quiet" style={{ marginTop: '0.375rem' }}>
+        <span>{label(days[0].key)}</span>
+        <span>Today</span>
+      </p>
+      <details>
+        <summary className="quiet">Show the numbers</summary>
+        <table className="numbers">
+          <thead>
+            <tr>
+              <th scope="col">Day</th>
+              <th scope="col">Visits</th>
+            </tr>
+          </thead>
+          <tbody>
+            {days
+              .filter((d) => d.count)
+              .reverse()
+              .map((d) => (
+                <tr key={d.key}>
+                  <td>{label(d.key)}</td>
+                  <td>{d.count}</td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </details>
+    </section>
+  );
+}

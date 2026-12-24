@@ -12,7 +12,8 @@ test(
       for (const [, path] of html.matchAll(
         /(?:url\(|src="|href=")["']?([^"')\s]+\.(?:woff2|js|css|svg|png|webp))/g
       )) {
-        if (/^https?:/.test(path)) continue;
+        // Vercel serves its own analytics script, it is never in the build.
+        if (/^https?:|^\/_vercel\//.test(path)) continue;
         assert.ok(
           path.startsWith('/') && existsSync(`dist/client${path}`),
           `${page} asks for ${path}`

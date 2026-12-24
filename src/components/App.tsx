@@ -7,251 +7,211 @@ import {
   type CoachBooking,
   type Profile,
 } from '../lib/api';
-import { whatsapp } from '../lib/format';
-import Week from './Week';
-import Clients from './Clients';
+import Icon from './Icon';
+import Today from './Today';
+import Calendar from './Calendar';
+import Students from './Students';
 import Settings from './Settings';
+import { AddLesson, Lesson } from './LessonDialogs';
 
-const tabs = { week: 'Week', clients: 'Clients', settings: 'Settings' };
+const tabs = {
+  today: 'Home',
+  calendar: 'Calendar',
+  students: 'Students',
+  settings: 'Settings',
+} as const;
 type Tab = keyof typeof tabs;
+const tabNow = (): Tab =>
+  location.hash.slice(1) in tabs ? (location.hash.slice(1) as Tab) : 'today';
+
+export interface Visits {
+  day: string;
+  count: number;
+}
+export interface Data {
+  profile: Profile;
+  bookings: CoachBooking[];
+  visits: Visits[];
+}
+export interface Actions {
+  open: (id: string) => void;
+  add: (date?: string, clock?: string) => void;
+  // Sends one change, reloads and says what happened. Gives the error text back, or an empty string.
+  change: (
+    path: string,
+    method: string,
+    body: unknown,
+    done: string
+  ) => Promise<string>;
+}
+
+const out = () => {
+  session.clear();
+  location.assign('/login/');
+};
 
 export default function App() {
-  const [signedIn, setSignedIn] = useState(() => !!session.get());
-  return signedIn ? (
-    <Home
-      leave={() => {
-        session.clear();
-        setSignedIn(false);
-      }}
-    />
-  ) : (
-    <SignIn done={() => setSignedIn(true)} />
-  );
-}
-
-function SignIn({ done }: { done: () => void }) {
-  const [fresh, setFresh] = useState(location.hash === '#new');
+  const [data, setData] = useState<Data | null>(null);
+  const [tab, setTab] = useState<Tab>(tabNow);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  async function submit(e: React.SyntheticEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const body = Object.fromEntries(new FormData(e.currentTarget));
-    setBusy(true);
-    setError('');
-    try {
-      session.set(
-        (
-          await api<{ token: string }>(
-            `/auth/${fresh ? 'register' : 'login'}`,
-            { method: 'POST', body }
-          )
-        ).token
-      );
-      done();
-    } catch (err) {
-      setError(messageOf(err));
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form className="stack narrow" onSubmit={submit}>
-      <h1>{fresh ? 'Make your booking page' : 'Sign in'}</h1>
-      {fresh && (
-        <label>
-          Your name
-          <input name="name" autoComplete="name" required maxLength={80} />
-        </label>
-      )}
-      <label>
-        Email
-        <input name="email" type="email" autoComplete="email" required />
-      </label>
-      <label>
-        Password{fresh && ' (8 characters or more)'}
-        <input
-          name="password"
-          type="password"
-          autoComplete={fresh ? 'new-password' : 'current-password'}
-          required
-          minLength={fresh ? 8 : 1}
-          maxLength={72}
-        />
-      </label>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      <button className="btn" disabled={busy}>
-        {fresh ? 'Make my page' : 'Sign in'}
-      </button>
-      <p>
-        <button
-          className="link"
-          type="button"
-          onClick={() => {
-            setFresh(!fresh);
-            setError('');
-          }}
-        >
-          {fresh ? 'I already have an account' : 'Make a new account'}
-        </button>
-      </p>
-    </form>
-  );
-}
-
-function Home({ leave }: { leave: () => void }) {
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [bookings, setBookings] = useState<CoachBooking[] | null>(null);
-  const [tab, setTab] = useState<Tab>('week');
-  const [error, setError] = useState('');
+  const [toast, setToast] = useState('');
+  const [open, setOpen] = useState('');
+  const [adding, setAdding] = useState<{
+    date?: string;
+    clock?: string;
+  } | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const [p, b] = await Promise.all([
+      const [profile, b, v] = await Promise.all([
         api<Profile>('/coach/profile', { signedIn: true }),
         api<{ items: CoachBooking[] }>('/coach/bookings', { signedIn: true }),
+        api<{ days: Visits[] }>('/coach/visits', { signedIn: true }),
       ]);
-      setProfile(p);
-      setBookings(b.items);
+      if (!profile.sessionTypes.length || !profile.windows.length)
+        return location.replace('/start/');
+      setData({ profile, bookings: b.items, visits: v.days });
       setError('');
-      return p;
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) leave();
+      if (e instanceof ApiError && e.status === 401) out();
       else setError(messageOf(e));
     }
-  }, [leave]);
+  }, []);
 
   useEffect(() => {
-    void load().then((p) => {
-      if (p && (!p.sessionTypes.length || !p.windows.length))
-        setTab('settings');
-    });
+    if (!session.get()) return location.replace('/login/');
+    void load();
     const seen = () => {
       if (!document.hidden) void load();
     };
+    // New payments appear by themselves while the page is open.
+    const timer = setInterval(seen, 60_000);
+    const moved = () => {
+      setTab(tabNow());
+      scrollTo(0, 0);
+    };
+    addEventListener('hashchange', moved);
     document.addEventListener('visibilitychange', seen);
-    return () => document.removeEventListener('visibilitychange', seen);
-    // Runs once: load only changes when the parent re-renders after signing out.
-  }, []);
+    return () => {
+      clearInterval(timer);
+      removeEventListener('hashchange', moved);
+      document.removeEventListener('visibilitychange', seen);
+    };
+  }, [load]);
 
-  async function change(id: string, body: unknown) {
-    try {
-      await api(`/coach/bookings/${id}`, {
-        method: 'PATCH',
-        body,
-        signedIn: true,
-      });
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(''), 4000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const actions: Actions = {
+    open: setOpen,
+    add: (date, clock) => setAdding({ date, clock }),
+    change: async (path, method, body, done) => {
+      try {
+        await api(path, { method, body, signedIn: true });
+      } catch (e) {
+        const text = messageOf(e);
+        setToast(text);
+        return text;
+      }
       await load();
-      return true;
-    } catch (e) {
-      setError(messageOf(e));
-      return false;
-    }
-  }
-
-  if (!profile || !bookings)
-    return error ? (
-      <p className="error" role="alert">
-        {error}
-      </p>
-    ) : (
-      <p role="status">Opening your diary.</p>
-    );
-  const ready = profile.sessionTypes.length > 0 && profile.windows.length > 0;
+      setToast(done);
+      return '';
+    },
+  };
+  const toCheck = data?.bookings.filter((b) => b.status === 'sent').length ?? 0;
+  const chosen = data?.bookings.find((b) => b._id === open);
 
   return (
-    <div className="stack">
-      <div className="app-top">
-        <h1>{profile.name}</h1>
-        <nav aria-label="Your diary">
-          {(Object.keys(tabs) as Tab[]).map((t) => (
-            <button
-              key={t}
-              type="button"
-              className="tab"
-              aria-current={tab === t ? 'page' : undefined}
-              onClick={() => setTab(t)}
-            >
-              {tabs[t]}
-            </button>
-          ))}
-          <button type="button" className="tab" onClick={leave}>
-            Sign out
-          </button>
-        </nav>
-      </div>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      {ready ? (
-        <Share slug={profile.slug} pay={!!profile.payInstructions} />
-      ) : (
-        <p className="note">
-          Add at least one session and your opening hours. Then your page is
-          ready to share.
-        </p>
-      )}
-      {tab === 'week' && (
-        <Week bookings={bookings} profile={profile} change={change} />
-      )}
-      {tab === 'clients' && (
-        <Clients
-          bookings={bookings}
-          timeZone={profile.timeZone}
-          change={change}
-        />
-      )}
-      {tab === 'settings' && (
-        <Settings
-          key={profile.slug}
-          profile={profile}
-          saved={(p) => setProfile(p)}
-        />
-      )}
-    </div>
-  );
-}
-
-function Share({ slug, pay }: { slug: string; pay: boolean }) {
-  const [copied, setCopied] = useState(false);
-  const url = `${location.origin}/book/${slug}/`;
-  return (
-    <div className="share">
-      <p>
-        Your page: <a href={url}>{url.replace(/^https?:\/\//, '')}</a>
-      </p>
-      <div className="actions">
-        <button
-          className="btn line"
-          type="button"
-          onClick={() =>
-            navigator.clipboard.writeText(url).then(
-              () => setCopied(true),
-              () => setCopied(false)
-            )
-          }
-        >
-          {copied ? 'Copied' : 'Copy the link'}
-        </button>
-        <a
-          className="btn line"
-          href={whatsapp(`Book a time with me here: ${url}`)}
-        >
-          Share on WhatsApp
+    <div className="app">
+      <nav className="app-nav" aria-label="Your page">
+        <a className="brand" href="/">
+          <img src="/favicon.svg" alt="" width="32" height="32" />
+          NexusHQ
         </a>
+        {(Object.keys(tabs) as Tab[]).map((t) => (
+          <a
+            key={t}
+            href={`#${t}`}
+            aria-current={tab === t ? 'page' : undefined}
+          >
+            <Icon name={t} />
+            {tabs[t]}
+            {t === 'today' && toCheck > 0 && (
+              <span className="count">
+                {toCheck}
+                <span className="sr-only"> to check</span>
+              </span>
+            )}
+          </a>
+        ))}
+        <button className="leave" type="button" onClick={out}>
+          <Icon name="leave" />
+          Log out
+        </button>
+      </nav>
+      <div className="app-main">
+        <div className="stack">
+          {error && (
+            <p className="error" role="alert">
+              {error}{' '}
+              <button
+                className="link"
+                type="button"
+                onClick={() => void load()}
+              >
+                Try again
+              </button>
+            </p>
+          )}
+          {!data && !error && (
+            <>
+              <p role="status" className="sr-only">
+                Opening your lessons
+              </p>
+              <div
+                className="skeleton"
+                style={{ height: '2.5rem', maxWidth: '16rem' }}
+              />
+              <div className="skeleton" style={{ height: '6rem' }} />
+              <div className="skeleton" style={{ height: '16rem' }} />
+            </>
+          )}
+          {data && tab === 'today' && <Today {...data} {...actions} />}
+          {data && tab === 'calendar' && <Calendar {...data} {...actions} />}
+          {data && tab === 'students' && <Students {...data} {...actions} />}
+          {data && tab === 'settings' && (
+            <Settings
+              profile={data.profile}
+              saved={(profile) => setData({ ...data, profile })}
+              say={setToast}
+              out={out}
+            />
+          )}
+        </div>
       </div>
-      {!pay && (
-        <p className="note">
-          Your clients cannot see how to pay you yet. Add your payment details
-          in Settings.
-        </p>
+      {data && chosen && (
+        <Lesson
+          key={chosen._id}
+          b={chosen}
+          tz={data.profile.timeZone}
+          change={actions.change}
+          close={() => setOpen('')}
+        />
       )}
+      {data && adding && (
+        <AddLesson
+          {...data}
+          at={adding}
+          change={actions.change}
+          close={() => setAdding(null)}
+        />
+      )}
+      <p className="toast" role="status">
+        {toast}
+      </p>
     </div>
   );
 }
