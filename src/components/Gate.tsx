@@ -49,9 +49,7 @@ export default function Gate({ fresh }: { fresh: boolean }) {
         <div>
           <h1>{fresh ? 'Create your page' : 'Welcome back'}</h1>
           <p style={{ marginTop: '0.5rem' }}>
-            {fresh
-              ? 'Free while in beta. Already have an account? '
-              : 'New here? '}
+            {fresh ? 'Free for now. Already have an account? ' : 'New here? '}
             <a href={fresh ? '/login/' : '/signup/'}>
               {fresh ? 'Log in' : 'Sign up'}
             </a>

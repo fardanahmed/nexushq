@@ -7,14 +7,14 @@ import wide from '../assets/app-wide.png';
 import phone from '../assets/app-phone.png';
 
 const questions = [
-  { q: 'What does it cost?', a: 'Nothing. NexusHQ is in beta and has no paid plan yet.' },
+  { q: 'What does it cost?', a: 'Nothing for now. There is no paid plan yet, and we never ask for a card. You can download your lessons and fees as a sheet at any time.' },
   { q: 'What if someone books and never pays?', a: 'The time is held for the number of hours you choose, 24 to start with. Then it opens again by itself.' },
   { q: 'Can two students book the same time?', a: 'No. The second one is told that the time is taken and sees what is still free.' },
   { q: 'How do I know a payment is real?', a: 'Look for the transaction ID in your own bank or wallet app before you confirm. Do not go by a screenshot, because those are easy to fake.' },
   { q: 'Do my students need an account?', a: 'No. They open your link, pick a time and pay. They keep a private link to their booking.' },
   { q: 'My students pay by the month. Does it work for me?', a: 'Yes. Add the student with their fee and the day it is due. You see who has not paid, and the lessons you add for them are covered by the fee.' },
   { q: 'Does it send emails or reminders?', a: 'Not by itself yet. You can send a booking or a fee reminder on WhatsApp with one tap. The message is already written.' },
-  { q: 'Does it work outside Pakistan?', a: 'Yes. You write your own payment details and choose your currency and time zone. Students see every time in their own time zone.' },
+  { q: 'Does it work outside Pakistan?', a: 'Yes. You write your own payment details and choose your currency and time zone. Students see every time in their own time zone. A weekly lesson can follow the clock in London or New York, and a monthly fee can be in pounds or dollars.' },
 ];
 const chat: [string, boolean][] = [
   ['Is Tuesday 5 pm free?', false],
@@ -64,7 +64,7 @@ const schema = {
           <a class="btn sun large" href="/signup/">Create your free page</a>
           <TryIt class="btn large ghost" />
         </div>
-        <p class="free">Free while in beta. No card needed.</p>
+        <p class="free">Free for now. No card needed.</p>
       </div>
       <Timetable client:load />
     </div>
@@ -166,6 +166,7 @@ const schema = {
       <h2>Your page can be ready today</h2>
       <p class="lede" style="margin-bottom:1.75rem">Add your lessons, your hours and your payment details. Then send the link to your students.</p>
       <a class="btn sun large" href="/signup/">Create your free page</a>
+      <p style="margin-top:1.75rem">Built in Lahore by <a href="/about/">Fardan Ahmed Khan</a>.</p>
     </div>
   </section>
 </Layout>

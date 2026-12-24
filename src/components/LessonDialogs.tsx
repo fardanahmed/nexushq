@@ -13,7 +13,10 @@ import {
   statusText,
   time,
   whatsapp,
+  zoneName,
+  zoneWords,
 } from '../lib/format';
+import { moves, places } from '../lib/abroad';
 import type { Actions, Data } from './App';
 import Icon from './Icon';
 import ReceiptPicture from './ReceiptPicture';
@@ -149,7 +152,7 @@ export function Lesson({
           <a
             className="btn line"
             href={whatsapp(
-              `Your lesson: ${b.title}, ${day(b.start, tz)} at ${time(b.start, tz)}. ${link}`,
+              `Your lesson: ${b.title}, ${day(b.start, tz)} at ${time(b.start, tz)}, ${zoneWords(b.start, tz)}. ${link}`,
               b.client.phone
             )}
           >
@@ -322,6 +325,7 @@ export function AddLesson({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState('');
+  const [weeks, setWeeks] = useState(1);
   const [taken, setTaken] = useState<string[]>([]);
   const paysMonthly = monthly.filter((s) => !s.ended);
   const known = new Map<string, { phone: string; email?: string }>([
@@ -350,7 +354,8 @@ export function AddLesson({
       {
         type: f.type,
         start,
-        weeks: Number(f.weeks),
+        weeks,
+        zone: f.zone || undefined,
         paid: f.paid === 'on',
         monthly: f.monthly === 'on',
         name,
@@ -453,7 +458,10 @@ export function AddLesson({
         </div>
         <label>
           Repeat
-          <select name="weeks">
+          <select
+            value={weeks}
+            onChange={(e) => setWeeks(Number(e.target.value))}
+          >
             <option value="1">Just this once</option>
             {[2, 3, 4, 6, 8, 10, 12].map((n) => (
               <option key={n} value={n}>
@@ -462,6 +470,21 @@ export function AddLesson({
             ))}
           </select>
         </label>
+        {weeks > 1 && (
+          <label>
+            When clocks change, follow the time in
+            <select name="zone">
+              <option value="">{zoneName(tz)}, your own</option>
+              {places
+                .filter(([, zone]) => zone !== tz && moves(zone))
+                .map(([place, zone]) => (
+                  <option key={zone} value={zone}>
+                    {place}
+                  </option>
+                ))}
+            </select>
+          </label>
+        )}
         {covered ? (
           <label className="tick" key="monthly">
             <input name="monthly" type="checkbox" defaultChecked />

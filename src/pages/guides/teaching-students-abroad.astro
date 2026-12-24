@@ -1,0 +1,78 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { changes, inKarachi, places } from '../../lib/abroad';
+import { day } from '../../lib/format';
+const title = 'Teaching students abroad from Pakistan';
+const schema = { '@context': 'https://schema.org', '@type': 'Article', headline: title, datePublished: '2026-12-24', author: { '@type': 'Person', name: 'Fardan Ahmed Khan', url: 'https://fardanahmed.github.io/' }, publisher: { '@type': 'Organization', name: 'NexusHQ' }, mainEntityOfPage: Astro.url.href };
+// From November on, the next year is the one to plan for.
+const year = new Date(Date.now() + 61 * 86_400_000).getUTCFullYear();
+const months = [`${year}-01-15`, `${year}-07-15`];
+const date = (iso: string) => day(iso, 'UTC').replace(/^\S+ /, '');
+const uk = changes('Europe/London', year);
+const us = changes('America/New_York', year);
+const hours = Array.from({ length: 15 }, (_, i) => i + 7);
+const pad = (h: number) => `${String(h).padStart(2, '0')}:00`;
+---
+
+<Layout {title} description={`Lesson times in Pakistan for students in the UK, US, Canada, Europe, the Gulf and Australia, the clock changes in ${year}, and how to agree on the fee.`} {schema}>
+  <article class="wrap page prose">
+    <h1>{title}</h1>
+    <p class="lede">Clocks in Pakistan stay the same all year. In the UK, Europe and most of the US and Canada they change twice, and your lessons move by an hour. Decide early whose clock you follow.</p>
+
+    <h2>What time is it for you?</h2>
+    <label style="margin-top:0.75rem;max-width:18rem">When it is this time for the student
+      <select id="hour">
+        {hours.map((h) => <option value={pad(h)} selected={h === 17}>{h % 12 || 12} {h < 12 ? 'am' : 'pm'}</option>)}
+      </select>
+    </label>
+    <div class="scroll" tabindex="0" role="region" aria-label="Lesson times in Pakistan">
+      <table>
+        <thead><tr><th scope="col">Student in</th><th scope="col">Pakistan in January</th><th scope="col">Pakistan in July</th><th scope="col">Clocks change in {year}</th></tr></thead>
+        <tbody>
+          {places.map(([name, zone]) => (
+            <tr>
+              <th scope="row">{name}</th>
+              {months.map((m) => <td data-date={m} data-zone={zone}>{inKarachi(m, '17:00', zone)}</td>)}
+              <td>{changes(zone, year).map(date).join(' and ') || 'Never'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>The US and Canada change before the UK and Europe in spring. From {date(us[0])} to {date(uk[0])}, only your students in America have moved.</p>
+    <p>Rules can change. <a href="https://news.gov.bc.ca/releases/2026AG0013-000209">Vancouver stopped changing its clocks in 2026</a>, and a bill to do the same is before the US Senate. Look at the date again in February.</p>
+
+    <h2>Follow the student's clock</h2>
+    <p>A child's lesson sits between school and dinner. If you keep their time, nothing changes for the family, and your own lesson moves by an hour. Look at your week before you agree: two students can land on the same hour.</p>
+    <p>Tell the parents two weeks before:</p>
+    <blockquote><p>Assalam o alaikum. The clocks in the UK change on {day(uk[0], 'UTC')}. Bilal's lesson stays at 5 pm UK time.</p></blockquote>
+
+    <h2>Write the day too</h2>
+    <p>Friday 5 pm in New York is Saturday 3 am in Pakistan. Write both in the message, or send a link that shows the time on the student's own clock.</p>
+
+    <h2>Agree on the money</h2>
+    <ul>
+      <li>Set the fee in the currency the parent pays in. A number that stays the same every month is easier to pay on time.</li>
+      <li>Say who pays for the transfer. "£40 a month, to arrive in full" leaves no question.</li>
+      <li>Ask for it early. Money from abroad can take days, so make the fee due before the first lesson of the month.</li>
+      <li>JazzCash and Easypaisa are for people in Pakistan. <a href="/guides/jazzcash-easypaisa-online-classes/">Parents abroad can pay into your bank account</a>.</li>
+    </ul>
+
+    <h2>How NexusHQ helps</h2>
+    <p>Students see every time on their own clock. A weekly lesson can follow the clock in London or New York. A monthly student can pay in pounds or dollars next to your students at home, and the receipt shows the same currency.</p>
+    <p><a class="btn" href="/try/">Look around first</a></p>
+  </article>
+</Layout>
+
+<script>
+  import { inKarachi } from '../../lib/abroad';
+
+  const hour = document.querySelector<HTMLSelectElement>('#hour')!;
+  const fill = () =>
+    document.querySelectorAll<HTMLElement>('td[data-zone]').forEach((cell) => {
+      cell.textContent = inKarachi(cell.dataset.date!, hour.value, cell.dataset.zone!);
+    });
+  hour.addEventListener('change', fill);
+  // A browser may bring back an earlier choice when the page is opened again.
+  fill();
+</script>

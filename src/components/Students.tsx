@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { CoachBooking } from '../lib/api';
-import { shortDay, statusText, time, whatsapp } from '../lib/format';
+import { dateKey, shortDay, statusText, time, whatsapp } from '../lib/format';
 import type { Actions, Data } from './App';
+import { save, sheet } from '../lib/sheet';
 import { Monthly } from './Fees';
 import { total } from './Today';
 
@@ -28,7 +29,26 @@ export default function Students({
 
   return (
     <>
-      <h1>Students</h1>
+      <div className="between">
+        <h1>Students</h1>
+        {bookings.length + monthly.length > 0 && (
+          <button
+            className="link"
+            type="button"
+            onClick={() =>
+              save(
+                new File(
+                  [sheet({ bookings, monthly, timeZone: tz })],
+                  `nexushq-${dateKey(new Date(), tz)}.csv`,
+                  { type: 'text/csv' }
+                )
+              )
+            }
+          >
+            Download as a sheet
+          </button>
+        )}
+      </div>
       <Monthly profile={profile} monthly={monthly} change={change} />
       <h2>Lessons by student</h2>
       {!people.size && (

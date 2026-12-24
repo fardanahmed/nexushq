@@ -67,6 +67,12 @@ export const length = (minutes: number) =>
       : minutes % 60
         ? `${Math.floor(minutes / 60)} h ${minutes % 60} min`
         : `${minutes / 60} hours`;
+// "Pakistan Standard Time", for messages to someone whose clock may differ.
+export const zoneWords = (at: string, timeZone: string) =>
+  new Intl.DateTimeFormat(LOCALE, { timeZone, timeZoneName: 'long' })
+    .formatToParts(new Date(at))
+    .find((p) => p.type === 'timeZoneName')!.value;
+
 export const zoneName = (timeZone: string) =>
   timeZone.replace(/^.*\//, '').replace(/_/g, ' ');
 

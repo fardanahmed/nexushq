@@ -6,6 +6,7 @@ import {
   receiptText,
   type Receipt,
 } from '../lib/receipt';
+import { save } from '../lib/sheet';
 
 // The receipt as a picture, drawn on this device, with the ways to send it.
 export default function ReceiptPicture({
@@ -92,15 +93,7 @@ export default function ReceiptPicture({
         <button
           className={canShare ? 'btn line' : 'btn'}
           type="button"
-          onClick={() =>
-            void send((file) => {
-              const a = document.createElement('a');
-              a.href = URL.createObjectURL(file);
-              a.download = file.name;
-              a.click();
-              setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-            })
-          }
+          onClick={() => void send(save)}
         >
           Save as a picture
         </button>

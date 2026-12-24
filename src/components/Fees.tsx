@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { MonthlyStudent } from '../lib/api';
 import {
+  currencies,
   dateKey,
   fullDay,
   money,
@@ -309,7 +310,7 @@ function Student({
               phone: f.phone,
               fee: Number(f.fee),
               dueDay: Number(f.dueDay),
-              ...(!s && { since: f.since }),
+              ...(!s && { since: f.since, currency: f.currency }),
             },
             s ? 'Saved' : `${f.name.trim()} is on your list`
           );
@@ -341,7 +342,7 @@ function Student({
         </label>
         <div className="pair">
           <label>
-            Fee in {currency}
+            {s ? `Fee in ${currency}` : 'Fee a month'}
             <input
               name="fee"
               type="number"
@@ -353,6 +354,16 @@ function Student({
               defaultValue={s?.fee}
             />
           </label>
+          {!s && (
+            <label>
+              Currency
+              <select name="currency" defaultValue={currency}>
+                {[...new Set([currency, ...currencies])].map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </label>
+          )}
           <label>
             Due on the
             <select name="dueDay" defaultValue={s?.dueDay ?? 5}>
@@ -363,19 +374,19 @@ function Student({
               ))}
             </select>
           </label>
+          {!s && (
+            <label>
+              First month
+              <select name="since" defaultValue={now}>
+                {[-2, -1, 0, 1, 2].map((n) => (
+                  <option key={n} value={addMonths(now, n)}>
+                    {monthName(addMonths(now, n), today)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
-        {!s && (
-          <label>
-            First month to pay for
-            <select name="since" defaultValue={now}>
-              {[-2, -1, 0, 1, 2].map((n) => (
-                <option key={n} value={addMonths(now, n)}>
-                  {monthName(addMonths(now, n), today)}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
         {error && (
           <p className="error" role="alert">
             {error}

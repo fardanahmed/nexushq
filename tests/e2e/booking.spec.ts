@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Browser, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { changes } from '../../src/lib/abroad';
 
 const PASSWORD = 'long-enough-1';
 
@@ -275,9 +277,9 @@ test('a tutor collects a monthly fee and adds a lesson it covers', async ({
   await page.getByRole('button', { name: 'Add a monthly student' }).click();
   await page.getByLabel('Student', { exact: true }).fill('Bilal Ahmed');
   await page.getByLabel(/WhatsApp number/).fill('0300 1234567');
-  await page.getByLabel(/^Fee in/).fill('12000');
+  await page.getByLabel('Fee a month').fill('12000');
   await page.getByLabel('Due on the').selectOption('1');
-  await page.getByLabel('First month to pay for').selectOption({ index: 1 });
+  await page.getByLabel('First month').selectOption({ index: 1 });
   await page.getByRole('button', { name: 'Add the student' }).click();
   await expect(page.getByText('Bilal Ahmed is on your list')).toBeVisible();
 
@@ -531,4 +533,44 @@ test('an old browser that blocks storage still shows every page', async ({
     old.getByRole('heading', { name: /Your time is held/ })
   ).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('a student in London keeps the hour and pays in pounds', async ({
+  page,
+}) => {
+  await makeCoach(page);
+  // Two lessons before the next clock change in the UK and two after it.
+  const soon = new Date(Date.now() + 15 * 86_400_000);
+  const change = [0, 1]
+    .flatMap((n) => changes('Europe/London', soon.getUTCFullYear() + n))
+    .find((d) => new Date(d) > soon)!;
+  const first = new Date(Date.parse(change) - 13 * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  await page.getByRole('button', { name: 'Add a lesson' }).click();
+  await page.getByLabel('Student', { exact: true }).fill('Amelia');
+  await page.getByLabel('Date', { exact: true }).fill(first);
+  await page.getByLabel('Time', { exact: true }).fill('12:00');
+  await page.getByLabel('Repeat').selectOption('4');
+  await page.getByLabel(/When clocks change/).selectOption('Europe/London');
+  await page.getByRole('button', { name: 'Add the lesson' }).click();
+  await expect(page.getByText('Amelia is on your calendar')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Students' }).click();
+  await page.getByRole('button', { name: 'Add a monthly student' }).click();
+  await page.getByLabel('Student', { exact: true }).fill('Amelia');
+  await page.getByLabel('Fee a month').fill('40');
+  await page.getByLabel('Currency').selectOption('GBP');
+  await page.getByRole('button', { name: 'Add the student' }).click();
+  await expect(page.getByText(/GBP\s40 a month/)).toBeVisible();
+
+  const saved = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download as a sheet' }).click();
+  const sheet = await readFile((await (await saved).path())!, 'utf8');
+  const hours = [...sheet.matchAll(/,(\d\d):00,Amelia/g)].map((m) => +m[1]);
+  // Newest first. The tutor's own clock does not change on the same day.
+  expect(hours).toHaveLength(4);
+  expect(hours[0]).toBe(hours[1]);
+  expect(hours[2]).toBe(hours[3]);
+  expect(Math.abs(hours[0] - hours[3])).toBe(1);
 });
