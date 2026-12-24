@@ -1,0 +1,125 @@
+---
+import Layout from '../../layouts/Layout.astro';
+const title = 'WhatsApp messages for tutors, ready to copy';
+const schema = { '@context': 'https://schema.org', '@type': 'Article', headline: title, datePublished: '2026-12-24', author: { '@type': 'Person', name: 'Fardan Ahmed Khan', url: 'https://fardanahmed.github.io/' }, publisher: { '@type': 'Organization', name: 'NexusHQ' }, mainEntityOfPage: Astro.url.href };
+// {s} student, {a} amount, {m} month, {p} how to pay. The boxes at the top fill them in.
+const groups: [string, [string, string, string][]][] = [
+  ['Fees', [
+    ['A few days before the fee is due',
+      "Assalam o alaikum. {s}'s fee for {m} is {a}, due on the 5th. {p}. Please send me the transaction ID when it is done.",
+      'Assalam o alaikum. {s} ki {m} ki fee {a} hai, 5 tareekh tak. {p}. Fee bhej kar transaction ID bata dein, shukriya.'],
+    ['When it is late',
+      "Assalam o alaikum. I have not received {s}'s fee for {m} yet ({a}). If you have sent it, please share the transaction ID.",
+      'Assalam o alaikum. {s} ki {m} ki fee ({a}) abhi tak nahi mili. Agar bhej di hai to transaction ID bata dein.'],
+    ['When there is still no answer',
+      "Assalam o alaikum. {s}'s {m} fee ({a}) is still open. If you need a few more days, please tell me which date works for you.",
+      'Assalam o alaikum. {s} ki {m} ki fee ({a}) abhi baqi hai. Agar kuch din aur chahiye hon to tareekh bata dein.'],
+    ['When the money is there',
+      'Received, thank you. {a} for {s}, {m}. The receipt is with this message.',
+      'Fee mil gayi, shukriya. {s}, {m}, {a}. Receipt saath hai.'],
+    ['Before the fee goes up',
+      "Assalam o alaikum. From {m}, {s}'s fee is {a} a month. The lessons stay the same. If you have a question, please ask me.",
+      'Assalam o alaikum. {m} se {s} ki mahana fee {a} hogi. Classes waisi hi rahengi. Koi sawal ho to bata dein.'],
+  ]],
+  ['New students', [
+    ['When a parent asks what it costs',
+      'Wa alaikum assalam. The fee is {a} a month for 8 lessons of one hour, paid by the 5th. The first lesson is a trial. Which class is the student in?',
+      'Wa alaikum assalam. Mahana fee {a} hai: 8 classes, har class 1 ghanta, fee 5 tareekh tak. Pehli class trial hai. Student kis class mein hai?'],
+  ]],
+  ['Lessons', [
+    ['When you have to move a lesson',
+      "Assalam o alaikum. {s}'s lesson tomorrow at 5 pm is not possible. Would Thursday at 5 or 6 pm work instead?",
+      'Assalam o alaikum. Kal 5 baje {s} ki class nahi ho sakegi. Kya Jumeraat ko 5 ya 6 baje theek rahega?'],
+    ['When a student did not come',
+      "Assalam o alaikum. {s} was not in today's lesson at 5 pm. Is everything all right? As agreed, a lesson missed without telling me before counts.",
+      'Assalam o alaikum. {s} aaj 5 baje ki class mein nahi thay. Sab khairiyat hai? Jaisa tay hua tha, bina bataye miss hone wali class ginti mein aati hai.'],
+    ['Before a holiday',
+      'Assalam o alaikum. There is no lesson this Friday because of the holiday. We make it up on Sunday at 5 pm.',
+      'Assalam o alaikum. Chutti ki wajah se is Jumay ko class nahi hogi. Us ki jagah Itwar ko 5 baje class hogi.'],
+  ]],
+];
+const sample = { s: 'Bilal', a: 'PKR 12,000', m: 'January', p: 'JazzCash 0300 0000000, Ayesha Khan' };
+const parts = (text: string) => text.split(/(\{[samp]\})/).filter(Boolean);
+---
+
+<Layout {title} description="Nine WhatsApp messages for tutors in English and Roman Urdu: fee reminders, a late fee, a new student, a moved lesson. Fill in the name once and copy." {schema}>
+  <article class="wrap page prose">
+    <h1>{title}</h1>
+    <p class="lede">In Roman Urdu and English. Fill in the four boxes once, and every message below changes with them.</p>
+    <form class="stack fill" autocomplete="off">
+      <div class="pair">
+        <label>Student <input name="s" maxlength="60" placeholder={sample.s} /></label>
+        <label>Month <input name="m" maxlength="30" placeholder={sample.m} /></label>
+      </div>
+      <div class="pair">
+        <label>Fee <input name="a" maxlength="30" placeholder={sample.a} /></label>
+        <label>How they pay you <input name="p" maxlength="120" placeholder={sample.p} /></label>
+      </div>
+      <fieldset class="actions" style="gap:0 1.5rem">
+        <legend class="sr-only">Language of the messages</legend>
+        <label class="tick"><input type="radio" name="language" value="ur" checked /> Roman Urdu</label>
+        <label class="tick"><input type="radio" name="language" value="en" /> English</label>
+      </fieldset>
+    </form>
+    <p class="quiet">What you type stays on this page.</p>
+    {groups.map(([heading, messages]) => (
+      <>
+        <h2>{heading}</h2>
+        {messages.map(([when, english, urdu]) => (
+          <section class="message">
+            <h3>{when}</h3>
+            {[[urdu, 'Roman Urdu'], [english, 'English']].map(([text, language]) => (
+              <blockquote lang={language === 'English' ? 'en' : 'ur-Latn'}>
+                <p>{parts(text).map((t) => /^\{.\}$/.test(t) ? <span data-fill={t[1]}>{sample[t[1] as keyof typeof sample]}</span> : t)}</p>
+                <div class="actions" lang="en">
+                  <button class="link" type="button" data-copy>Copy<span class="sr-only"> in {language}: {when}</span></button>
+                  <a data-send href="https://wa.me/">Open in WhatsApp<span class="sr-only"> in {language}: {when}</span></a>
+                </div>
+              </blockquote>
+            ))}
+          </section>
+        ))}
+      </>
+    ))}
+    <h2>What makes a reminder work</h2>
+    <ul>
+      <li>Name the student, the month and the amount. A parent with three children should not have to ask back.</li>
+      <li>Put the account in the same message, so nobody has to search the chat.</li>
+      <li>Ask for the transaction ID, not a screenshot. <a href="/guides/jazzcash-easypaisa-online-classes/">Here is why</a>.</li>
+      <li>Send it on the same day every month. Then it is a routine and not a complaint.</li>
+    </ul>
+    <h2>When the fee is paid</h2>
+    <p><a href="/tuition-fee-receipt/">Make a receipt</a> and send it with your thanks. And if you write these messages for ten students every month, a free NexusHQ page keeps the list: "Remind" opens WhatsApp with the name, the months and the amount already in it.</p>
+    <p><a class="btn" href="/try/">Look around first</a></p>
+  </article>
+</Layout>
+
+<script>
+  import { whatsapp } from '../../lib/format';
+
+  const form = document.querySelector<HTMLFormElement>('.fill')!;
+  const boxes = [...form.querySelectorAll<HTMLInputElement>('input[maxlength]')];
+  const fill = () => {
+    for (const box of boxes)
+      document.querySelectorAll(`[data-fill="${box.name}"]`).forEach((el) => (el.textContent = box.value.trim() || box.placeholder));
+    document.querySelectorAll<HTMLElement>('blockquote').forEach((quote) => {
+      quote.querySelector<HTMLAnchorElement>('[data-send]')!.href = whatsapp(quote.querySelector('p')!.textContent!);
+    });
+  };
+  form.addEventListener('input', fill);
+  form.addEventListener('submit', (e) => e.preventDefault());
+  // Also now: something may have been typed before this script was ready.
+  fill();
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) => {
+    const word = button.firstChild!;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(button.closest('blockquote')!.querySelector('p')!.textContent!);
+        word.textContent = 'Copied';
+      } catch {
+        word.textContent = 'Hold the text to copy it';
+      }
+      setTimeout(() => (word.textContent = 'Copy'), 2500);
+    });
+  });
+</script>

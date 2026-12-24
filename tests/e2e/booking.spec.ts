@@ -414,3 +414,32 @@ test('a visitor makes a fee receipt, and what was typed early stays', async ({
     'Ayesha Khan'
   );
 });
+
+test('the messages for tutors carry the name and the fee', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/guides/whatsapp-messages-for-tutors/');
+  await page.getByLabel('Student').fill('Hira');
+  await page.getByLabel('Fee', { exact: true }).fill('PKR 9,000');
+  await page.getByLabel('Month').fill('March');
+  const late = 'in Roman Urdu: When it is late';
+  await page.getByRole('button', { name: `Copy ${late}` }).click();
+  await expect(
+    page.getByRole('button', { name: `Copied ${late}` })
+  ).toBeVisible();
+  const text =
+    'Assalam o alaikum. Hira ki March ki fee (PKR 9,000) abhi tak nahi mili. Agar bhej di hai to transaction ID bata dein.';
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(text);
+  const link = new URL(
+    (await page
+      .getByRole('link', { name: `Open in WhatsApp ${late}` })
+      .getAttribute('href'))!
+  );
+  expect(link.searchParams.get('text')).toBe(text);
+
+  await page.getByRole('radio', { name: 'English' }).check();
+  await expect(page.getByText("I have not received Hira's fee")).toBeVisible();
+  await expect(page.getByText('abhi tak nahi mili')).toBeHidden();
+});

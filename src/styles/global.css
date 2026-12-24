@@ -1058,6 +1058,22 @@ input[type='radio'] {
   font-weight: 650;
 }
 
+/* Messages to copy, in the language that is picked */
+.prose:has([value='ur']:checked) .message blockquote[lang='en'],
+.prose:has([value='en']:checked) .message [lang='ur-Latn'] {
+  display: none;
+}
+.message blockquote .actions {
+  gap: 0 1.25rem;
+  margin-top: 0.25rem;
+}
+.message blockquote a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+}
+
 /* Fee receipts */
 .maker {
   display: grid;
