@@ -10,12 +10,17 @@ import {
   whatsapp,
 } from '../lib/format';
 import type { Actions, Data, Visits } from './App';
+import { owing } from '../lib/fees';
+import { FeesDue } from './Fees';
 import Icon from './Icon';
 import Share from './Share';
 
 const DAY = 86_400_000;
 
-export const total = (items: CoachBooking[], currency: string) => {
+export const total = (
+  items: { price: number; currency: string }[],
+  currency: string
+) => {
   const sums = new Map<string, number>();
   for (const b of items)
     sums.set(b.currency, (sums.get(b.currency) ?? 0) + b.price);
@@ -29,6 +34,7 @@ export default function Today({
   profile,
   bookings,
   visits,
+  monthly,
   open,
   add,
   change,
@@ -78,10 +84,12 @@ export default function Today({
         </section>
       )}
 
+      <FeesDue profile={profile} monthly={monthly} change={change} />
+
       <dl className="tiles">
         <div>
           <dt>
-            Paid lessons in{' '}
+            Paid for{' '}
             {new Intl.DateTimeFormat('en-GB', {
               month: 'long',
               timeZone: tz,
@@ -89,11 +97,18 @@ export default function Today({
           </dt>
           <dd>
             {total(
-              bookings.filter(
-                (b) =>
-                  b.status === 'confirmed' &&
-                  dateKey(b.start, tz).startsWith(month)
-              ),
+              [
+                ...bookings.filter(
+                  (b) =>
+                    b.status === 'confirmed' &&
+                    dateKey(b.start, tz).startsWith(month)
+                ),
+                ...monthly.flatMap((s) =>
+                  s.paid
+                    .filter((p) => p.month === month)
+                    .map((p) => ({ price: p.amount, currency: s.currency }))
+                ),
+              ],
               profile.currency
             )}
           </dd>
@@ -102,7 +117,13 @@ export default function Today({
           <dt>Waiting for payment</dt>
           <dd>
             {total(
-              live.filter((b) => b.status !== 'confirmed'),
+              [
+                ...live.filter((b) => b.status !== 'confirmed'),
+                ...monthly.map((s) => ({
+                  price: s.fee * owing(s, today).length,
+                  currency: s.currency,
+                })),
+              ],
               profile.currency
             )}
           </dd>

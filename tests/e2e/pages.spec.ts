@@ -4,6 +4,7 @@ import { test, expect, type Page } from '@playwright/test';
 const pages = [
   '/',
   '/guides/jazzcash-easypaisa-online-classes/',
+  '/guides/monthly-tuition-fees/',
   '/booking-page-without-stripe/',
   '/calendly-alternative/',
   '/about/',

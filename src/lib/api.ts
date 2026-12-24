@@ -33,6 +33,7 @@ export interface Profile extends CoachPage {
   daysOff: string[];
 }
 export interface ClientBooking {
+  monthly?: boolean;
   title: string;
   minutes: number;
   price: number;
@@ -49,6 +50,7 @@ export interface ClientBooking {
 export interface CoachBooking {
   _id: string;
   token: string;
+  monthly?: boolean;
   title: string;
   minutes: number;
   price: number;
@@ -60,6 +62,18 @@ export interface CoachBooking {
   note: string;
   createdAt: string;
   client: { name: string; email: string; phone: string };
+}
+
+export interface MonthlyStudent {
+  _id: string;
+  name: string;
+  phone: string;
+  fee: number;
+  currency: string;
+  dueDay: number;
+  since: string;
+  ended: boolean;
+  paid: { month: string; amount: number }[];
 }
 
 export class ApiError extends Error {

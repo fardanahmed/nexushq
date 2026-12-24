@@ -2,9 +2,16 @@ import { useState } from 'react';
 import type { CoachBooking } from '../lib/api';
 import { shortDay, statusText, time, whatsapp } from '../lib/format';
 import type { Actions, Data } from './App';
+import { Monthly } from './Fees';
 import { total } from './Today';
 
-export default function Students({ profile, bookings, open }: Data & Actions) {
+export default function Students({
+  profile,
+  bookings,
+  monthly,
+  open,
+  change,
+}: Data & Actions) {
   const [find, setFind] = useState('');
   const people = new Map<string, CoachBooking[]>();
   for (const b of bookings) {
@@ -22,6 +29,8 @@ export default function Students({ profile, bookings, open }: Data & Actions) {
   return (
     <>
       <h1>Students</h1>
+      <Monthly profile={profile} monthly={monthly} change={change} />
+      <h2>Lessons by student</h2>
       {!people.size && (
         <p className="card">
           Your students appear here after their first booking.

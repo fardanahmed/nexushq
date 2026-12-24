@@ -10,6 +10,12 @@ export const money = (price: number, currency: string) =>
         maximumFractionDigits: 0,
         currencyDisplay: 'code',
       }).format(price);
+// A lesson that a monthly fee covers has no price of its own.
+export const price = (b: {
+  price: number;
+  currency: string;
+  monthly?: boolean;
+}) => (b.monthly ? 'covered by the monthly fee' : money(b.price, b.currency));
 export const time = (at: string | Date, timeZone?: string) =>
   new Intl.DateTimeFormat(LOCALE, {
     hour: 'numeric',

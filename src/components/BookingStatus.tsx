@@ -5,6 +5,7 @@ import {
   googleCalendar,
   length,
   money,
+  price,
   time,
   whatsapp,
   zoneName,
@@ -109,8 +110,7 @@ export default function BookingStatus({ token }: { token: string }) {
           {day(b.start)}, {time(b.start)}
         </p>
         <p style={{ marginTop: '0.25rem' }}>
-          {b.title} with {b.coach.name}, {length(b.minutes)},{' '}
-          {money(b.price, b.currency)}
+          {b.title} with {b.coach.name}, {length(b.minutes)}, {price(b)}
         </p>
         <p className="quiet" style={{ marginTop: '0.25rem' }}>
           Shown in your time zone ({zoneName(zone)}).

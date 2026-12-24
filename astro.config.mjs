@@ -11,5 +11,7 @@ export default defineConfig({
   adapter: vercel(),
   devToolbar: { enabled: false },
   build: { inlineStylesheets: 'always' },
+  // Keep the space between inline words on separate lines; Astro 7 drops it by default.
+  compressHTML: true,
   redirects: { '/features': '/', '/pricing': '/' },
 });
