@@ -1,26 +1,38 @@
 # NexusHQ
 
-A booking page for tutors and coaches who are paid by bank transfer, JazzCash or Easypaisa.
+[![CI](https://github.com/fardanahmed/nexushq/actions/workflows/ci.yml/badge.svg)](https://github.com/fardanahmed/nexushq/actions/workflows/ci.yml)
 
-Most booking tools take payment through Stripe or PayPal. Here a student picks a time, pays the tutor directly and types in the transaction ID. The time is held until the tutor confirms the money arrived.
+Booking pages for tutors and coaches who are paid by bank transfer, JazzCash or Easypaisa.
+
+**[Look around in a test account](https://www.nexushq.tech/try/)** (no name, no email, deleted after a day)
+
+![The tutor's first screen: a payment to check with its transaction ID, two monthly fees to collect, and what was paid this month](.github/home.png)
+
+A booking tool that expects a card payment doesn't fit a tutor who is paid by bank transfer. Here the student picks a time, pays the tutor directly and types in the transaction ID. The time is held until the tutor says the money is there. NexusHQ never touches the money.
+
+It has been online since December 2026. No tutor uses it yet.
 
 ## What works
 
-- Sign-up, then a three-step setup: lessons, hours, payment details
-- A public booking page for each tutor, with times in the visitor's own time zone
-- Holds that end by themselves when nobody pays
-- A home screen with payments to check, money received, bookings and page visits
-- A calendar where the tutor adds lessons (also weekly), moves them and cancels them
-- Days off, a private note on each lesson, WhatsApp and Google Calendar links
-- Password change and account deletion
+- **A booking page for each tutor.** Three steps to set up: lessons, hours, payment details. Students see times in their own time zone.
+- **Held times.** A hold ends by itself when nobody pays.
+- **Monthly fees.** Who has not paid this month, and a WhatsApp reminder that is already written.
+- **A calendar.** Add lessons (also weekly), move them, cancel them, take days off.
+- **A first screen that says what to do.** Payments to check, fees to collect, next lessons, page visits.
+- **A test account.** A visitor can press everything with made-up students, without signing up.
 
-Page views on the public site are counted with Vercel Web Analytics, which sets no cookies. A student's own booking page is left out, because its address is private.
+Not built yet: email, password reset and calendar sync.
 
-Not built yet: email, password reset, reminders and calendar sync.
+## How it is checked
 
-## Stack
+- 28 browser tests go through sign-up, booking, payment and every screen of the app, on wide and narrow screens, with an accessibility scan. 10 unit tests cover fees, dates and messages.
+- One test holds the page's script back, like a slow phone does, and checks that an early tap still counts.
+- Once a day a check on the live site opens a test account, books a lesson and confirms the payment.
+- Double booking is stopped by the database. That part is in the [API](https://github.com/fardanahmed/nexushq-backend), and I wrote about it in [Six people, one slot](https://fardanahmed.github.io/writing/six-people-one-slot/).
 
-Astro 6 with React 19 for the parts that react, Tailwind CSS 4, TypeScript. It talks to the API in [nexushq-backend](https://github.com/fardanahmed/nexushq-backend). Public pages are static. A tutor's booking page is built on request, so a shared link shows their name.
+## Built with
+
+Astro 7, React 19 for the parts that react, Tailwind CSS 4 and TypeScript. Public pages are static. A tutor's booking page is built on request, so a shared link shows their name. Page views are counted with Vercel Web Analytics, which sets no cookies. A student's own booking page is left out, because its address is private.
 
 ## Run it
 
@@ -36,28 +48,14 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-Open `http://localhost:4321/book/demo-tutor/` to book. The demo tutor's sign-in is in `tests/dev-server.ts` of the API.
+Open `http://localhost:4321/book/demo-tutor/` to book. The demo tutor's sign-in is in `tests/dev-server.ts` of the API. `PUBLIC_BACKEND_API_URL` is the address of the API and is needed at build time.
 
-`PUBLIC_BACKEND_API_URL` is the address of the API. It is needed at build time.
+| Command | What it does |
+| --- | --- |
+| `pnpm typecheck` | Types, also in the Astro files |
+| `pnpm lint`, `pnpm format:check` | Style |
+| `pnpm test` | Unit tests |
+| `pnpm test:e2e` | Browser tests. It starts both apps. Set `NEXUSHQ_BACKEND_DIR` if the API is not in `../nexushq-backend`, and `PLAYWRIGHT_CHANNEL=chrome` to use the Chrome you have. |
+| `pnpm build` | Production build |
 
----
-
-## Git & PR Workflow Guidelines
-
-The workflow this repo uses:
-
-`Feature branch → Conventional Commits → Pull request`
-
-- **Branch Naming:** `feat/`, `fix/`, `chore/`, `refactor/`, `security/`, `docs/`
-- **Conventional Commits:** `feat:`, `fix:`, `chore:`, `docs:`, `security:`, `refactor:`
-- **Before merge:** the pre-commit hook (lint, type check, end-to-end tests) and CI must pass.
-
----
-
-## Quality Assurance & Testing
-
-- **Typecheck & Astro Check:** `pnpm typecheck`
-- **Linter & Formatting:** `pnpm lint` / `pnpm format:check`
-- **Unit Tests:** `pnpm test`
-- **Production Build:** `pnpm build`
-- **End-to-End Tests:** `pnpm test:e2e` starts both apps. Set `NEXUSHQ_BACKEND_DIR` if the API is not in `../nexushq-backend`, and `PLAYWRIGHT_CHANNEL=chrome` to use the Chrome you have.
+The pre-commit hook runs the style and type checks and the browser tests.
