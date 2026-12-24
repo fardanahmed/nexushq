@@ -5,6 +5,7 @@ const pages = [
   '/',
   '/guides/jazzcash-easypaisa-online-classes/',
   '/guides/monthly-tuition-fees/',
+  '/tuition-fee-receipt/',
   '/booking-page-without-stripe/',
   '/calendly-alternative/',
   '/about/',

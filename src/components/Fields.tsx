@@ -1,4 +1,5 @@
 import type { OpenWindow, Profile, SessionType } from '../lib/api';
+import { currencies as common } from '../lib/format';
 
 // The same fields are used while setting up and later in Settings.
 export interface FieldProps {
@@ -18,7 +19,6 @@ const week = [
 const order = [1, 2, 3, 4, 5, 6, 0];
 const zones = Intl.supportedValuesOf('timeZone');
 const names = new Intl.DisplayNames('en-GB', { type: 'currency' });
-const common = ['PKR', 'BDT', 'INR', 'AED', 'SAR', 'USD', 'GBP', 'EUR'];
 const currencies = [
   ...common,
   ...Intl.supportedValuesOf('currency').filter((c) => !common.includes(c)),

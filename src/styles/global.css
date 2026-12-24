@@ -1058,6 +1058,28 @@ input[type='radio'] {
   font-weight: 650;
 }
 
+/* Fee receipts */
+.maker {
+  display: grid;
+  gap: 2rem clamp(2rem, 6vw, 5rem);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  margin-top: 2rem;
+}
+@media (min-width: 58rem) {
+  .maker {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.receipt-picture {
+  width: 100%;
+  max-width: 30rem;
+  height: auto;
+  border-radius: 1rem;
+  box-shadow: var(--lift);
+  outline: 1px solid var(--line);
+}
+
 /* Sign up and log in */
 .gate {
   display: grid;
@@ -1611,7 +1633,9 @@ input[type='radio'] {
     grid-template-columns: 3rem repeat(7, minmax(0, 1fr));
   }
 }
-.sheet-dialog {
+/* With the tag name it wins over the spacing rule of the card it is opened from. */
+dialog.sheet-dialog {
+  margin: auto;
   width: min(100% - 1.5rem, 30rem);
   max-height: min(100dvh - 1.5rem, 52rem);
   padding: 1.375rem;
@@ -1634,7 +1658,7 @@ input[type='radio'] {
   }
 }
 @media (max-width: 40rem) {
-  .sheet-dialog {
+  dialog.sheet-dialog {
     width: 100%;
     max-width: 100%;
     margin-bottom: 0;

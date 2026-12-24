@@ -224,6 +224,7 @@ export default function App() {
           tz={data.profile.timeZone}
           change={actions.change}
           close={() => setOpen('')}
+          from={data.profile.name}
         />
       )}
       {data && adding && (

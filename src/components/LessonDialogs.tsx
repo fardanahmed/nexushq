@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CoachBooking } from '../lib/api';
 import {
   clock24,
   dateKey,
   day,
+  fullDay,
   length,
   moment,
   money,
@@ -14,6 +15,7 @@ import {
 } from '../lib/format';
 import type { Actions, Data } from './App';
 import Icon from './Icon';
+import ReceiptPicture from './ReceiptPicture';
 
 export function Sheet({
   title,
@@ -58,21 +60,34 @@ const SKIPPED =
 export function Lesson({
   b,
   tz,
+  from,
   change,
   close,
 }: {
   b: CoachBooking;
   tz: string;
+  from: string;
   change: Actions['change'];
   close: () => void;
 }) {
-  const [part, setPart] = useState<'' | 'move' | 'cancel'>('');
+  const [part, setPart] = useState<'' | 'move' | 'cancel' | 'receipt'>('');
   const [date, setDate] = useState(dateKey(b.start, tz));
   const [clock, setClock] = useState(clock24(b.start, tz));
   const [note, setNote] = useState(b.note);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const link = `${location.origin}/booking/${b.token}/`;
+  const receipt = useMemo(
+    () => ({
+      from,
+      student: b.client.name,
+      what: `${b.title}, ${fullDay(dateKey(b.start, tz))}`,
+      amount: money(b.price, b.currency),
+      reference: b.reference,
+      date: fullDay(dateKey(new Date(), tz)),
+    }),
+    [b, from, tz]
+  );
   const live =
     b.status === 'held' || b.status === 'sent' || b.status === 'confirmed';
 
@@ -176,6 +191,15 @@ export function Lesson({
       )}
       {live && part === '' && (
         <div className="actions" style={{ gap: '1.25rem' }}>
+          {b.status === 'confirmed' && b.price > 0 && (
+            <button
+              className="link"
+              type="button"
+              onClick={() => setPart('receipt')}
+            >
+              Make a receipt
+            </button>
+          )}
           <button
             className="link"
             type="button"
@@ -191,6 +215,9 @@ export function Lesson({
             Cancel the lesson
           </button>
         </div>
+      )}
+      {part === 'receipt' && (
+        <ReceiptPicture phone={b.client.phone} r={receipt} />
       )}
       {part === 'move' && (
         <form
