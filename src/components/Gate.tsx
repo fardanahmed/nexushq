@@ -96,7 +96,7 @@ export default function Gate({ page }: { page: keyof typeof words }) {
     );
 
   return (
-    <div className="gate">
+    <div className="gate spots">
       <form
         ref={form}
         className="gate-form stack"
