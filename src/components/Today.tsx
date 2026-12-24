@@ -51,6 +51,7 @@ export default function Today({
     )
     .sort((a, b) => a.start.localeCompare(b.start));
   const toCheck = live.filter((b) => b.status === 'sent');
+  const owed = bookings.filter((b) => b.owed);
   const next = live
     .filter((b) => Date.parse(b.start) + b.minutes * 60_000 > now.getTime())
     .slice(0, 6);
@@ -79,6 +80,15 @@ export default function Today({
         <section className="stack" aria-labelledby="to-check">
           <h2 id="to-check">Payments to check</h2>
           {toCheck.map((b) => (
+            <Check key={b._id} b={b} tz={tz} change={change} />
+          ))}
+        </section>
+      )}
+
+      {owed.length > 0 && (
+        <section className="stack" aria-labelledby="owed">
+          <h2 id="owed">Cancelled after payment</h2>
+          {owed.map((b) => (
             <Check key={b._id} b={b} tz={tz} change={change} />
           ))}
         </section>
@@ -192,6 +202,7 @@ export default function Today({
   );
 }
 
+// A payment to look for, or one to give back.
 function Check({
   b,
   tz,
@@ -202,17 +213,29 @@ function Check({
   change: Actions['change'];
 }) {
   const [busy, setBusy] = useState(false);
+  const { name, phone } = b.client;
+  const amount = money(b.price, b.currency);
+  const when = `${day(b.start, tz)} at ${time(b.start, tz)}`;
   return (
     <div className="check">
       <div>
         <p className="big">
-          {b.client.name}, {money(b.price, b.currency)}
+          {name}, {amount}
         </p>
-        <p>
-          Look for ID <b>{b.reference}</b> in your bank or wallet app.
-        </p>
+        {!b.owed ? (
+          <p>
+            Look for ID <b>{b.reference}</b> in your bank or wallet app.
+          </p>
+        ) : b.reference ? (
+          <p>
+            If payment <b>{b.reference}</b> reached you, send it back or agree
+            on another lesson.
+          </p>
+        ) : (
+          <p>Send the money back or agree on another lesson.</p>
+        )}
         <p className="quiet">
-          {b.title}, {day(b.start, tz)} at {time(b.start, tz)}
+          {b.title}, {when}
         </p>
       </div>
       <div className="actions">
@@ -226,22 +249,24 @@ function Check({
             await change(
               `/coach/bookings/${b._id}`,
               'PATCH',
-              { action: 'confirm' },
-              `${b.client.name} is confirmed`
+              { action: b.owed ? 'settled' : 'confirm' },
+              b.owed ? `Settled with ${name}` : `${name} is confirmed`
             );
             setBusy(false);
           }}
         >
-          Payment received
+          {b.owed ? 'It is settled' : 'Payment received'}
         </button>
         <a
           className="btn line"
           href={whatsapp(
-            `Hi ${b.client.name}, I cannot find your payment with ID ${b.reference}. Could you check it?`,
-            b.client.phone
+            b.owed
+              ? `Hi ${name}, your lesson on ${when} is cancelled. Shall I send your ${amount} back, or do you want another time?`
+              : `Hi ${name}, I cannot find your payment with ID ${b.reference}. Could you check it?`,
+            phone
           )}
         >
-          Not there? Ask {b.client.name}
+          {b.owed ? `Ask ${name}` : `Not there? Ask ${name}`}
         </a>
       </div>
     </div>

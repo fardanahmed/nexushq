@@ -39,11 +39,12 @@ export interface Actions {
   open: (id: string) => void;
   add: (date?: string, clock?: string) => void;
   // Sends one change, reloads and says what happened. Gives the error text back, or an empty string.
+  // `done` can read the API's answer first.
   change: (
     path: string,
     method: string,
     body: unknown,
-    done: string
+    done: string | ((answer: unknown) => string)
   ) => Promise<string>;
 }
 
@@ -125,19 +126,21 @@ export default function App() {
     open: setOpen,
     add: (date, clock) => setAdding({ date, clock }),
     change: async (path, method, body, done) => {
+      let answer: unknown;
       try {
-        await api(path, { method, body, signedIn: true });
+        answer = await api(path, { method, body, signedIn: true });
       } catch (e) {
         const text = messageOf(e);
         setToast(text);
         return text;
       }
       await load();
-      setToast(done);
+      setToast(typeof done === 'string' ? done : done(answer));
       return '';
     },
   };
-  const toCheck = data?.bookings.filter((b) => b.status === 'sent').length ?? 0;
+  const toCheck =
+    data?.bookings.filter((b) => b.status === 'sent' || b.owed).length ?? 0;
   const chosen = data?.bookings.find((b) => b._id === open);
 
   return (
