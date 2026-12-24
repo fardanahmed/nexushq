@@ -1,8 +1,7 @@
-import { useState } from 'react';
 import { whatsapp } from '../lib/format';
+import Copy from './Copy';
 
 export default function Share({ slug }: { slug: string }) {
-  const [copied, setCopied] = useState(false);
   const url = `${location.origin}/book/${slug}/`;
   return (
     <div className="stack">
@@ -16,18 +15,7 @@ export default function Share({ slug }: { slug: string }) {
         >
           Share on WhatsApp
         </a>
-        <button
-          className="btn line"
-          type="button"
-          onClick={() =>
-            navigator.clipboard.writeText(url).then(
-              () => setCopied(true),
-              () => setCopied(false)
-            )
-          }
-        >
-          {copied ? 'Copied' : 'Copy the link'}
-        </button>
+        <Copy text={url} label="Copy the link" />
       </div>
     </div>
   );

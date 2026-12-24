@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { whatsapp } from '../lib/format';
+import Copy from './Copy';
 
 // The API stores only a hash of this code, so this is the one time anyone can read it.
 export default function KeepCode({
@@ -11,7 +12,6 @@ export default function KeepCode({
   next: string;
   done: () => void;
 }) {
-  const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(false);
   return (
     <div className="stack">
@@ -37,19 +37,7 @@ export default function KeepCode({
         WhatsApp opens your chats. Pick your own name, marked (You).
       </p>
       <div className="actions">
-        <button
-          className="btn line"
-          type="button"
-          onClick={() => {
-            setSaved(true);
-            navigator.clipboard.writeText(code).then(
-              () => setCopied(true),
-              () => setCopied(false)
-            );
-          }}
-        >
-          {copied ? 'Copied' : 'Copy the code'}
-        </button>
+        <Copy text={code} label="Copy the code" copied={() => setSaved(true)} />
       </div>
       <button
         className={`btn wide ${saved ? '' : 'line'}`}

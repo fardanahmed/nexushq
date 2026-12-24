@@ -115,7 +115,7 @@ export const session = {
   set: (token: string) => {
     if (!keep(KEY, token))
       throw new Error(
-        'Your browser does not let this site keep you signed in. Allow site data for it and try again.'
+        'Your browser does not let this site keep you signed in. Allow cookies and site data for it, then try again.'
       );
   },
   clear: () => {

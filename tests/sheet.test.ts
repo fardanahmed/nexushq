@@ -23,7 +23,7 @@ test('the sheet keeps commas, quotes and Urdu, and runs nothing', () => {
       {
         _id: '2',
         token: '',
-        title: 'Maths, O Level',
+        title: 'Maths, O Level;=1+1',
         minutes: 60,
         price: 3000,
         currency: 'PKR',
@@ -38,7 +38,7 @@ test('the sheet keeps commas, quotes and Urdu, and runs nothing', () => {
     ],
   });
   assert.deepEqual(text.trim().split('\r\n').slice(1), [
-    `2026-12-25,17:00,"'=HYPERLINK(""x"")",'+92 300 1,,"Maths, O Level",3000,PKR,Confirmed,"EP ""77""",`,
+    `2026-12-25,17:00,"'=HYPERLINK(""x"")",'+92 300 1,,"Maths, O Level;'=1+1",3000,PKR,Confirmed,"EP ""77""",`,
     '2026-12,,بلال,,,Monthly fee,40,GBP,Paid,,',
   ]);
 });

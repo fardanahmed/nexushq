@@ -54,6 +54,8 @@ export default function Gate({ page }: { page: keyof typeof words }) {
     setBusy(true);
     setError('');
     try {
+      // Fails when the browser blocks storage. Better now than after the account is made.
+      session.set('');
       const { token, recovery } = await api<{
         token: string;
         recovery?: string;

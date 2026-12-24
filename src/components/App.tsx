@@ -150,6 +150,8 @@ export default function App() {
       } catch (e) {
         const text = messageOf(e);
         say(text);
+        // Often the student or another device was faster.
+        void load();
         return text;
       }
       // Said first: the lists take a second to come back.
@@ -158,13 +160,16 @@ export default function App() {
         paid: paid && {
           ...paid,
           undo: paid.undo
-            ? () =>
+            ? () => {
+                // The button goes at once, so a second tap finds nothing to undo.
+                say('Taking it back');
                 void actions.change(
                   path,
                   method,
                   paid.undo,
                   'Not paid after all'
-                )
+                );
+              }
             : undefined,
         },
       });
@@ -247,7 +252,11 @@ export default function App() {
           {data && tab === 'settings' && (
             <Settings
               profile={data.profile}
-              saved={(profile) => setData({ ...data, profile })}
+              saved={(part) =>
+                setData(
+                  (d) => d && { ...d, profile: { ...d.profile, ...part } }
+                )
+              }
               say={say}
               out={() => void out()}
             />

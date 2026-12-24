@@ -9,37 +9,35 @@ import KeepCode from './KeepCode';
 
 interface Props {
   profile: Profile;
-  saved: (p: Profile) => void;
+  saved: (part: Partial<Profile>) => void;
   say: (text: string) => void;
   out: () => void;
 }
 
 export default function Settings({ profile, saved, say, out }: Props) {
-  const [p, setP] = useState(profile);
+  // Only what was changed here. The rest follows other devices: this page can stay open for days.
+  const [edits, setEdits] = useState<Partial<Profile>>({});
+  const p = { ...profile, ...edits };
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [off, setOff] = useState('');
-  const set = (part: Partial<Profile>) => setP({ ...p, ...part });
+  const set = (part: Partial<Profile>) => setEdits((e) => ({ ...e, ...part }));
   const today = dateKey(new Date(), p.timeZone);
   const changed = JSON.stringify(p) !== JSON.stringify(profile);
-
-  // What the cards below changed, without touching fields that are not saved yet.
-  const kept = (fresh: Profile) => {
-    set({ hasRecovery: fresh.hasRecovery, hasCalendar: fresh.hasCalendar });
-    saved(fresh);
-  };
 
   async function save(e: React.SyntheticEvent) {
     e.preventDefault();
     setError('');
     setBusy(true);
     try {
+      const now = await api<Profile>('/coach/profile', { signedIn: true });
+      const body = { ...now, ...edits };
       const fresh = await api<Profile>('/coach/profile', {
         method: 'PUT',
-        body: { ...p, daysOff: p.daysOff.filter((d) => d >= today) },
+        body: { ...body, daysOff: body.daysOff.filter((d) => d >= today) },
         signedIn: true,
       });
-      setP(fresh);
+      setEdits({});
       saved(fresh);
       say('Settings saved');
     } catch (err) {
@@ -167,8 +165,8 @@ export default function Settings({ profile, saved, say, out }: Props) {
       {!profile.demoUntil && (
         <div className="stack narrow">
           <Alerts />
-          <CalendarLink profile={profile} saved={kept} say={say} />
-          <Account profile={profile} saved={kept} say={say} out={out} />
+          <CalendarLink profile={profile} saved={saved} say={say} />
+          <Account profile={profile} saved={saved} say={say} out={out} />
         </div>
       )}
     </>
@@ -214,7 +212,7 @@ function Account({ profile, saved, say, out }: Props) {
           signedIn: true,
         });
         setCode(recovery);
-        saved({ ...profile, hasRecovery: true });
+        saved({ hasRecovery: true });
       } else {
         await api('/auth/account', { method: 'DELETE', body, signedIn: true });
         out();
