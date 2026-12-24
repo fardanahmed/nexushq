@@ -5,7 +5,7 @@ import {
   day,
   moment,
   shortDay,
-  statusText,
+  state,
   time,
 } from '../lib/format';
 import { list } from '../lib/fees';
@@ -217,12 +217,12 @@ export default function Calendar({
                     <button
                       key={b._id}
                       type="button"
-                      className={`cal-item ${b.status} ${b.minutes < 45 ? 'short' : ''}`}
+                      className={`cal-item ${state(b).tone} ${b.minutes < 45 ? 'short' : ''}`}
                       style={{
                         top: `calc(var(--row) * ${(b.from - from * 60) / 60} + 1px)`,
                         height: `calc(var(--row) * ${b.minutes / 60} - 3px)`,
                       }}
-                      aria-label={`${b.client.name}, ${b.title}, ${shortDay(b.start, tz)} at ${time(b.start, tz)}, ${statusText[b.status]}`}
+                      aria-label={`${b.client.name}, ${b.title}, ${shortDay(b.start, tz)} at ${time(b.start, tz)}, ${state(b).text}`}
                       onClick={() => open(b._id)}
                     >
                       <b>{b.client.name}</b>
@@ -245,6 +245,11 @@ export default function Calendar({
           <span style={{ '--c': 'var(--sun)' } as React.CSSProperties}>
             Waiting for payment
           </span>
+          {shown.some((b) => b.missed) && (
+            <span style={{ '--c': 'var(--line)' } as React.CSSProperties}>
+              Did not come
+            </span>
+          )}
         </p>
       )}
     </>

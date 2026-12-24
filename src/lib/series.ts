@@ -85,7 +85,7 @@ export function ending(
   });
 }
 
-// How many confirmed lessons a student had in a month, and how many are still to come.
+// How many confirmed lessons a student had in a month, missed, and still has to come to.
 export function lessonsIn(
   bookings: CoachBooking[],
   name: string,
@@ -99,6 +99,7 @@ export function lessonsIn(
       person(b) === name.trim().toLowerCase() &&
       dateKey(b.start, tz).startsWith(month)
   );
-  const done = those.filter((b) => Date.parse(b.start) < now.getTime()).length;
-  return { done, ahead: those.length - done };
+  const missed = those.filter((b) => b.missed).length;
+  const past = those.filter((b) => Date.parse(b.start) < now.getTime()).length;
+  return { done: past - missed, missed, ahead: those.length - past };
 }

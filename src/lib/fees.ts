@@ -1,4 +1,5 @@
 import type { MonthlyStudent } from './api';
+import { chatNumber, money } from './format.ts';
 
 // Months are written like 2027-01, so they sort and compare as text.
 export const monthOf = (dateKey: string) => dateKey.slice(0, 7);
@@ -53,10 +54,39 @@ export const tickable = (s: MonthlyStudent, today: string) => {
 export const list = (words: string[]) =>
   new Intl.ListFormat('en-GB').format(words);
 
-export const reminder = (o: {
-  name: string;
-  months: string[];
-  amount: string;
-  pay: string;
-}) =>
-  `Hi ${o.name}, the ${o.months.length > 1 ? 'fees' : 'fee'} for ${list(o.months)} ${o.months.length > 1 ? 'are' : 'is'} ${o.amount}.${o.pay ? `\n\nYou can pay here:\n${o.pay}` : ''}`;
+// Everyone who owes a fee behind the same WhatsApp number: a parent gets one message for all their children.
+export const family = (
+  s: MonthlyStudent,
+  all: MonthlyStudent[],
+  today: string
+) => {
+  const number = chatNumber(s.phone);
+  return all.filter(
+    (o) =>
+      o._id === s._id ||
+      (number &&
+        chatNumber(o.phone) === number &&
+        o.currency === s.currency &&
+        owing(o, today).length > 0)
+  );
+};
+
+export const reminder = (
+  students: MonthlyStudent[],
+  today: string,
+  pay: string
+) => {
+  const amount = (list: MonthlyStudent[]) =>
+    money(
+      list.reduce((sum, s) => sum + s.fee * owing(s, today).length, 0),
+      list[0].currency
+    ).replace(/\u00a0/g, ' ');
+  const months = (s: MonthlyStudent) =>
+    owing(s, today).map((m) => monthName(m, today));
+  const [one, ...others] = students;
+  const many = months(one).length > 1;
+  const text = others.length
+    ? `Hi, the fees for ${list(students.map((s) => s.name))} are ${amount(students)} together.\n${students.map((s) => `\n${s.name}, ${list(months(s))}: ${amount([s])}`).join('')}`
+    : `Hi ${one.name}, the ${many ? 'fees' : 'fee'} for ${list(months(one))} ${many ? 'are' : 'is'} ${amount(students)}.`;
+  return text + (pay && `\n\nYou can pay here:\n${pay}`);
+};

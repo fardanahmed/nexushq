@@ -264,6 +264,7 @@
   border: 0;
   color: var(--blue-deep);
   font-weight: 600;
+  text-align: start;
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
@@ -859,11 +860,13 @@ input[type='radio'] {
 }
 .steps {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2.5rem 1.5rem;
   margin-top: 3rem;
 }
 .steps > li {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   align-content: start;
 }
@@ -960,7 +963,7 @@ input[type='radio'] {
 }
 @media (min-width: 62rem) {
   .points {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 .flow {
@@ -1796,6 +1799,11 @@ summary.tall {
   background: var(--coral);
   color: var(--ink);
 }
+.cal-item.missed {
+  background: var(--line);
+  color: var(--ink);
+  text-decoration: line-through;
+}
 @media (max-width: 47.99rem) {
   .cal-col:not(.chosen),
   .cal.free {
@@ -2103,6 +2111,86 @@ fieldset > .month {
   font-size: 1.125rem;
   font-weight: 600;
   white-space: pre-line;
+}
+
+/* Letters set to large on a phone: rem grows with them, so this is less room than any phone has at the normal size. One thing per line. */
+@media (max-width: 18rem) {
+  :root {
+    --edge: 0.625rem;
+  }
+  .card,
+  .lesson,
+  .peek {
+    padding: 0.75rem;
+  }
+  .row-btn,
+  .student .row-btn,
+  .lesson,
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .person,
+  .choice {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .person > :nth-child(3),
+  .choice > :nth-child(3) {
+    grid-column: 2;
+  }
+  .who {
+    align-items: start;
+    flex-direction: column;
+  }
+  .person + .actions,
+  .student .actions,
+  .student > .rows {
+    padding-left: 0;
+  }
+  .btn {
+    max-width: 100%;
+    padding-inline: 1rem;
+  }
+  .address {
+    border-radius: 0.75rem;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .affix {
+    flex-wrap: wrap;
+  }
+  .affix span {
+    padding-top: 0.5rem;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .affix input {
+    padding-left: 0.875rem;
+  }
+  /* Seven days share the width of the phone, so they grow with it and not with the letters. */
+  .cal-day {
+    font-size: 3.6vw;
+  }
+  .cal-day b,
+  .month label {
+    font-size: 5vw;
+  }
+  .month label small {
+    font-size: 3.2vw;
+  }
+  .stages {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pay {
+    padding: 0.75rem;
+    font-size: 1rem;
+  }
+  .actions > label,
+  .span input {
+    width: 100%;
+  }
+  a[href^='mailto:'] {
+    overflow-wrap: anywhere;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

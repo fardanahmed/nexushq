@@ -16,10 +16,11 @@ It has been online since December 2026. No tutor uses it yet.
 
 - **A booking page for each tutor.** Three steps to set up: lessons, hours, payment details. Students see times in their own time zone.
 - **Held times.** A hold ends by itself when nobody pays.
-- **Monthly fees.** Who has not paid this month, and a WhatsApp reminder that is already written.
+- **Monthly fees.** Who has not paid this month, and a WhatsApp reminder that is already written. A parent with two children gets one.
 - **Receipts** as a picture for WhatsApp, also for a tutor without an account.
 - **Students abroad.** A weekly lesson can follow the clock in London, a fee can be in pounds.
 - **A calendar.** Add lessons (also weekly, on several days), move them, cancel them, take days off.
+- **Missed lessons.** "Did not come" keeps the count of the month right. Moving the lesson makes it the make-up lesson.
 - **The tutor's own calendar.** A private link shows the lessons in Google Calendar or on a phone.
 - **Notifications** on the tutor's phone when someone books, pays or cancels. Web Push, no app store.
 - **A first screen that says what to do.** Payments to check, fees to collect, next lessons, page visits.
@@ -29,7 +30,7 @@ Not built yet: email, and reading the tutor's own calendar. A forgotten password
 
 ## How it is checked
 
-- 46 browser tests go through sign-up, booking, payment and every screen of the app, on wide and narrow screens, with an accessibility scan. 18 unit tests cover fees, dates, messages, receipts and the download.
+- 50 browser tests go through sign-up, booking, payment and every screen of the app, on wide and narrow screens and with letters at 200 %, with an accessibility scan. 19 unit tests cover fees, dates, messages, receipts and the download.
 - Only the site's own scripts may run in the browser. A daily check on the live site plants another one and expects it to be refused.
 - One test holds the page's script back, like a slow phone does, and checks that an early tap still counts.
 - Once a day a check on the live site opens a test account, books a lesson and confirms the payment.

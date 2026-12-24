@@ -304,6 +304,87 @@ test('the contact form reaches the API, also when it is sent too early', async (
   await expect(page.getByText('Sent. We will reply by email.')).toBeVisible();
 });
 
+test('a tutor marks a lesson that the student missed', async ({ page }) => {
+  await page.goto('/try/');
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: /test account/i }).click();
+  await expect(page.locator('.tiles')).toBeVisible();
+  await page.goto('/app/#students');
+  const student = page.locator('details.student', { hasText: 'Sana Tariq' });
+  await student.locator('summary').click();
+  const missed = student.locator('.pill', { hasText: 'Missed' });
+  await expect(missed).toHaveCount(1);
+
+  // The older lesson of the two. She was not there either.
+  await student.locator('.row-btn').last().click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('button', { name: 'Did not come' }).click();
+  await expect(sheet.locator('.pill')).toHaveText('Did not come');
+  await expect(missed).toHaveCount(2);
+  await sheet.getByRole('button', { name: 'They did come' }).click();
+  await expect(sheet.locator('.pill')).toHaveText('Confirmed');
+  await expect(missed).toHaveCount(1);
+  await sheet.getByRole('button', { name: 'Close' }).click();
+
+  // The make-up lesson: the missed one moves to a new time.
+  await student.locator('.row-btn').first().click();
+  await expect(sheet.getByText('For a make-up lesson')).toBeVisible();
+  await sheet.getByRole('button', { name: 'Move to another time' }).click();
+  const day = new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10);
+  await sheet.getByLabel('New date').fill(day);
+  await sheet.getByLabel('New time').fill('21:00');
+  await sheet.getByRole('button', { name: 'Move the lesson' }).click();
+  await expect(sheet.locator('.pill')).toHaveText('Confirmed');
+  await expect(missed).toHaveCount(0);
+  // A lesson that has not begun cannot be missed.
+  await expect(sheet.getByRole('button', { name: 'Did not come' })).toHaveCount(
+    0
+  );
+});
+
+test('a parent with two children gets one reminder', async ({ page }) => {
+  await makeCoach(page);
+  await page.goto('/app/#students');
+  for (const [name, phone, fee] of [
+    ['Bilal Ahmed', '0300 1234567', '12000'],
+    ['Hira Malik', '', '9000'],
+    ['Sana Ahmed', '+92 300 1234567', '10000'],
+  ]) {
+    await page.getByRole('button', { name: 'Add a monthly student' }).click();
+    await page.getByLabel('Student', { exact: true }).fill(name);
+    await page.getByLabel(/WhatsApp number/).fill(phone);
+    await page.getByLabel('Fee a month').fill(fee);
+    await page.getByLabel('Due on the').selectOption('1');
+    await page.getByRole('button', { name: 'Add the student' }).click();
+    await expect(page.getByText(`${name} is on your list`)).toBeVisible();
+  }
+  await page.goto('/app/#today');
+  const due = page.getByRole('region', { name: 'Monthly fees to collect' });
+  // The children stand together, and only the first has the button.
+  await expect(due.locator('b.big')).toHaveText([
+    'Bilal Ahmed',
+    'Sana Ahmed',
+    'Hira Malik',
+  ]);
+  await expect(due.getByRole('link', { name: /Remind/ })).toHaveCount(2);
+  await expect(due.getByText('In the reminder for Bilal Ahmed')).toBeVisible();
+  const both = due.getByRole('link', {
+    name: /Remind Bilal Ahmed and Sana Ahmed/,
+  });
+  const link = new URL((await both.getAttribute('href'))!);
+  expect(link.pathname).toBe('/923001234567');
+  expect(link.searchParams.get('text')).toMatch(
+    /^Hi, the fees for Bilal Ahmed and Sana Ahmed are PKR 22,000 together\.\n\nBilal Ahmed, \w+: PKR 12,000\nSana Ahmed, \w+: PKR 10,000\n\nYou can pay here:\n/
+  );
+  // One has paid: the other one's reminder is about them alone.
+  await due.getByRole('button', { name: /received from Bilal/ }).click();
+  await expect(due.locator('b.big')).toHaveText(['Hira Malik', 'Sana Ahmed']);
+  const alone = due.getByRole('link', { name: /Remind Sana Ahmed/ });
+  expect(
+    new URL((await alone.getAttribute('href'))!).searchParams.get('text')
+  ).toMatch(/^Hi Sana Ahmed, the fee for \w+ is PKR 10,000\./);
+});
+
 test('a tutor collects a monthly fee and adds a lesson it covers', async ({
   page,
 }) => {
@@ -774,7 +855,7 @@ test('a student books with only a WhatsApp number', async ({
   await pick(sam, address, '');
   await sam.getByLabel('WhatsApp number').fill('12345');
   await sam.getByRole('button', { name: /^Hold / }).click();
-  await expect(sam.getByRole('alert')).toContainText('whole number');
+  await expect(sam.getByRole('alert')).toContainText('10 to 15 digits');
   // Urdu digits and the invisible marks of a phone's contact list.
   await sam.getByLabel('WhatsApp number').fill('\u202a۰۳۰۰.۱۲۳۴۵۶۷\u202c');
   await sam.getByRole('button', { name: /^Hold / }).click();
