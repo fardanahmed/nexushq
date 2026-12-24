@@ -430,9 +430,11 @@ input[type='radio'] {
 }
 .top .wrap {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1.75rem;
   min-height: 4rem;
+  padding-block: 0.5rem;
 }
 .top a {
   white-space: nowrap;

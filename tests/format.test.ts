@@ -7,6 +7,7 @@ import {
   money,
   whatsapp,
   moment,
+  wholeNumbers,
 } from '../src/lib/format.ts';
 
 test('money, length and dates read the way people write them', () => {
@@ -54,4 +55,9 @@ test('a date and time in a time zone become the right moment', () => {
   );
   // The clocks in London jump from 1:00 to 2:00 that night.
   assert.equal(moment('2027-03-28', '01:30', 'Europe/London'), null);
+});
+
+test('a number next to Urdu letters stays in one piece', () => {
+  assert.equal(wholeNumbers('ایزی پیسہ 0300 1234567'), 'ایزی پیسہ 03001234567');
+  assert.equal(wholeNumbers('JazzCash 0300 1234567'), 'JazzCash 0300 1234567');
 });

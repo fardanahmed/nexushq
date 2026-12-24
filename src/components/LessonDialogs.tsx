@@ -5,6 +5,7 @@ import {
   dateKey,
   day,
   fullDay,
+  latest,
   length,
   moment,
   money,
@@ -237,6 +238,7 @@ export function Lesson({
                 type="date"
                 required
                 min={dateKey(new Date(), tz)}
+                max={latest(tz)}
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
               />
@@ -435,6 +437,7 @@ export function AddLesson({
               required
               defaultValue={at.date ?? dateKey(new Date(), tz)}
               min={dateKey(new Date(), tz)}
+              max={latest(tz)}
             />
           </label>
           <label>

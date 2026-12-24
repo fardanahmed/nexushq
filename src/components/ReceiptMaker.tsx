@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { keep, kept } from '../lib/api';
 import { currencies, fullDay, money } from '../lib/format';
 import ReceiptPicture from './ReceiptPicture';
 
@@ -9,16 +10,22 @@ const two = (n: number) => String(n).padStart(2, '0');
 export default function ReceiptMaker() {
   const form = useRef<HTMLFormElement>(null);
   const [v, setV] = useState<Record<string, string>>({});
+  // What a field refuses counts as empty, so it never gets onto a receipt.
   const read = () =>
     setV(
-      Object.fromEntries(new FormData(form.current!)) as Record<string, string>
+      Object.fromEntries(
+        ([...form.current!.elements] as HTMLInputElement[]).map((f) => [
+          f.name,
+          f.validity.valid ? f.value.trim() : '',
+        ])
+      )
     );
 
   useEffect(() => {
     const field = (name: string) =>
       form.current!.elements.namedItem(name) as HTMLInputElement;
     const now = new Date();
-    field('from').value ||= localStorage.getItem(KEY) ?? '';
+    field('from').value ||= kept(KEY) ?? '';
     field('what').value ||= now.toLocaleDateString('en-GB', {
       month: 'long',
       year: 'numeric',
@@ -29,22 +36,15 @@ export default function ReceiptMaker() {
   }, []);
 
   const r = useMemo(() => {
-    const amount = Number(v.amount);
     return {
-      from: v.from?.trim() || 'Your name',
-      student: v.student?.trim() || 'Your student',
-      what: v.what?.trim() || 'January lessons',
-      amount: money(amount > 0 ? amount : 12000, v.currency || 'PKR'),
+      from: v.from || 'Your name',
+      student: v.student || 'Your student',
+      what: v.what || 'January lessons',
+      amount: money(Number(v.amount) || 12000, v.currency || 'PKR'),
       method: v.method || 'JazzCash',
-      reference: v.reference?.trim(),
+      reference: v.reference,
       date: v.date ? fullDay(v.date) : 'The day the money came',
-      example: !(
-        v.from?.trim() &&
-        v.student?.trim() &&
-        v.what?.trim() &&
-        amount > 0 &&
-        v.date
-      ),
+      example: !(v.from && v.student && v.what && v.amount && v.date),
     };
   }, [v]);
 
@@ -109,7 +109,13 @@ export default function ReceiptMaker() {
           </label>
           <label>
             Date
-            <input name="date" type="date" required />
+            <input
+              name="date"
+              type="date"
+              required
+              min="2000-01-01"
+              max="2099-12-31"
+            />
           </label>
         </div>
         <label>
@@ -121,7 +127,7 @@ export default function ReceiptMaker() {
         r={r}
         ready={() => {
           if (!form.current!.reportValidity()) return false;
-          localStorage.setItem(KEY, r.from);
+          keep(KEY, r.from);
           return true;
         }}
       />

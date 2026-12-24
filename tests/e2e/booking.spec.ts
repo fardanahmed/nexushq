@@ -466,6 +466,12 @@ test('the messages for tutors carry the name and the fee', async ({
 }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/guides/whatsapp-messages-for-tutors/');
+  // The example's account must not be copied as if it were real.
+  await page
+    .getByRole('button', { name: 'Copy in Roman Urdu: A few days before' })
+    .click();
+  await expect(page.getByLabel('Student')).toBeFocused();
+  await expect(page.getByText('Copied')).toHaveCount(0);
   await page.getByLabel('Student').fill('Hira');
   await page.getByLabel('Fee', { exact: true }).fill('PKR 9,000');
   await page.getByLabel('Month').fill('March');
@@ -487,4 +493,42 @@ test('the messages for tutors carry the name and the fee', async ({
   await page.getByRole('radio', { name: 'English' }).check();
   await expect(page.getByText("I have not received Hira's fee")).toBeVisible();
   await expect(page.getByText('abhi tak nahi mili')).toBeHidden();
+});
+
+test('an old browser that blocks storage still shows every page', async ({
+  page,
+  browser,
+}) => {
+  const { address } = await makeCoach(page);
+  const old = await student(browser);
+  const errors: string[] = [];
+  old.on('pageerror', (e) => errors.push(e.message));
+  await old.addInitScript(() => {
+    for (const name of ['localStorage', 'sessionStorage'])
+      Object.defineProperty(window, name, {
+        get() {
+          throw new DOMException('denied', 'SecurityError');
+        },
+      });
+    // @ts-expect-error: missing before Chrome 99 and Safari 16
+    delete CanvasRenderingContext2D.prototype.roundRect;
+  });
+  await old.goto('/tuition-fee-receipt/');
+  await old.getByLabel('Your name or academy').fill('Ayesha Khan');
+  await old.getByLabel('Student').fill('Bilal');
+  await old.getByLabel('Amount').fill('0.4');
+  const picture = old.getByRole('img', { name: /receipt|Received/ });
+  await expect(picture).toHaveAccessibleName('An example of a fee receipt');
+  await old.getByLabel('Amount').fill('9000');
+  await expect(picture).toHaveAccessibleName(/^Received PKR 9,000 from Bilal/);
+  const saved = old.waitForEvent('download');
+  await old.getByRole('button', { name: 'Save as a picture' }).click();
+  expect((await saved).suggestedFilename()).toBe('receipt-Bilal.png');
+
+  await pick(old, address, 'old@example.com');
+  await old.getByRole('button', { name: /^Hold / }).click();
+  await expect(
+    old.getByRole('heading', { name: /Your time is held/ })
+  ).toBeVisible();
+  expect(errors).toEqual([]);
 });

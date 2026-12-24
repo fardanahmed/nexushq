@@ -8,6 +8,7 @@ import {
   price,
   time,
   whatsapp,
+  wholeNumbers,
   zoneName,
 } from '../lib/format';
 
@@ -164,7 +165,7 @@ export default function BookingStatus({ token }: { token: string }) {
           </h2>
           {b.payInstructions ? (
             <>
-              <p className="pay">{b.payInstructions}</p>
+              <p className="pay">{wholeNumbers(b.payInstructions)}</p>
               <button
                 className="btn line"
                 type="button"

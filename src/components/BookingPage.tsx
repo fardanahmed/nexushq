@@ -43,8 +43,13 @@ export default function BookingPage({ coach }: { coach: CoachPage }) {
   useEffect(() => {
     // One visit per browser session, and never the tutor's own.
     const key = `nexushq-seen-${coach.slug}`;
-    if (session.get() || sessionStorage.getItem(key)) return;
-    sessionStorage.setItem(key, '1');
+    try {
+      if (session.get() || sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+    } catch {
+      // Storage is blocked, so this visit cannot be told from the next one.
+      return;
+    }
     void fetch(`${API}/api/coaches/${coach.slug}/visits`, {
       method: 'POST',
       keepalive: true,

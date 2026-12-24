@@ -90,11 +90,35 @@ export class ApiError extends Error {
   }
 }
 
+// Some browsers block this storage or have no room left. Pages then work without what was kept.
+export const kept = (key: string) => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+export const keep = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 const KEY = 'nexushq-token';
 export const session = {
-  get: () => localStorage.getItem(KEY),
-  set: (token: string) => localStorage.setItem(KEY, token),
-  clear: () => localStorage.removeItem(KEY),
+  get: () => kept(KEY),
+  set: (token: string) => {
+    if (!keep(KEY, token))
+      throw new Error(
+        'Your browser does not let this site keep you signed in. Allow site data for it and try again.'
+      );
+  },
+  clear: () => {
+    if (session.get()) localStorage.removeItem(KEY);
+  },
 };
 
 export async function api<T>(
