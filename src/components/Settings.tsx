@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, messageOf, session, type Profile } from '../lib/api';
 import { dateKey, shortDay } from '../lib/format';
 import { Hours, Lessons, Payment } from './Fields';
+import KeepCode from './KeepCode';
 
 interface Props {
   profile: Profile;
@@ -155,22 +156,30 @@ export default function Settings({ profile, saved, say, out }: Props) {
         )}
       </form>
       {!profile.demoUntil && (
-        <Account email={profile.email} say={say} out={out} />
+        <Account
+          profile={profile}
+          saved={(fresh) => {
+            set({ hasRecovery: fresh.hasRecovery });
+            saved(fresh);
+          }}
+          say={say}
+          out={out}
+        />
       )}
     </>
   );
 }
 
-function Account({
-  email,
-  say,
-  out,
-}: {
-  email: string;
-  say: (t: string) => void;
-  out: () => void;
-}) {
-  const [part, setPart] = useState<'' | 'password' | 'delete'>('');
+const actions = {
+  '': '',
+  password: 'Change the password',
+  code: 'Make the code',
+  delete: 'Delete everything',
+};
+
+function Account({ profile, saved, say, out }: Props) {
+  const [part, setPart] = useState<keyof typeof actions>('');
+  const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -192,6 +201,14 @@ function Account({
         );
         say('Password changed. Other devices are logged out.');
         setPart('');
+      } else if (part === 'code') {
+        const { recovery } = await api<{ recovery: string }>('/auth/recovery', {
+          method: 'POST',
+          body,
+          signedIn: true,
+        });
+        setCode(recovery);
+        saved({ ...profile, hasRecovery: true });
       } else {
         await api('/auth/account', { method: 'DELETE', body, signedIn: true });
         out();
@@ -205,9 +222,24 @@ function Account({
   return (
     <section className="card">
       <h2>Account</h2>
-      <p>{email}</p>
-      {part === '' ? (
-        <div className="actions" style={{ gap: '1.25rem' }}>
+      <p>{profile.email}</p>
+      {!profile.hasRecovery && part === '' && (
+        <p className="note">
+          You have no recovery code yet. Make one, so you can get back in if you
+          forget your password.
+        </p>
+      )}
+      {code ? (
+        <KeepCode
+          code={code}
+          next="I saved it"
+          done={() => {
+            setCode('');
+            setPart('');
+          }}
+        />
+      ) : part === '' ? (
+        <div className="actions" style={{ gap: '0.25rem 1.25rem' }}>
           <button className="btn line" type="button" onClick={out}>
             Log out
           </button>
@@ -217,6 +249,15 @@ function Account({
             onClick={() => setPart('password')}
           >
             Change the password
+          </button>
+          <button
+            className="link"
+            type="button"
+            onClick={() => setPart('code')}
+          >
+            {profile.hasRecovery
+              ? 'Make a new recovery code'
+              : 'Make a recovery code'}
           </button>
           <button
             className="link"
@@ -232,6 +273,15 @@ function Account({
             <p className="note">
               This deletes your page, your students' bookings and your notes. It
               cannot be undone.
+            </p>
+          )}
+          {part === 'code' && profile.hasRecovery && (
+            <p>The old code stops working.</p>
+          )}
+          {part === 'password' && (
+            <p>
+              Did somebody else know the old one? Then make a new recovery code
+              after this.
             </p>
           )}
           <label>
@@ -268,7 +318,7 @@ function Account({
               disabled={busy}
               aria-busy={busy}
             >
-              {part === 'delete' ? 'Delete everything' : 'Change the password'}
+              {actions[part]}
             </button>
             <button
               className="btn line"

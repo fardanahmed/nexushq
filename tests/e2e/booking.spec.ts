@@ -15,6 +15,8 @@ async function makeCoach(page: Page) {
   await page.getByLabel('Email').fill(`${id}@example.com`);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign up' }).click();
+  const code = (await page.getByLabel('Your recovery code').textContent())!;
+  await page.getByRole('button', { name: /^I saved it/ }).click();
   await page.getByLabel('Lesson', { exact: true }).fill('Physics');
   await page.getByLabel(/^Price/).fill('3000');
   await page.getByRole('button', { name: 'Next' }).click();
@@ -33,7 +35,7 @@ async function makeCoach(page: Page) {
   await expect(
     page.getByRole('heading', { name: 'Next lessons' })
   ).toBeVisible();
-  return { email: `${id}@example.com`, address: `tutor-${id}` };
+  return { email: `${id}@example.com`, address: `tutor-${id}`, code };
 }
 
 const student = async (browser: Browser) =>
@@ -573,4 +575,64 @@ test('a student in London keeps the hour and pays in pounds', async ({
   expect(hours[0]).toBe(hours[1]);
   expect(hours[2]).toBe(hours[3]);
   expect(Math.abs(hours[0] - hours[3])).toBe(1);
+});
+
+test('a forgotten password is replaced with the saved code, once', async ({
+  page,
+}) => {
+  const { email, code } = await makeCoach(page);
+  await page
+    .getByRole('navigation')
+    .getByRole('button', { name: 'Log out' })
+    .click();
+  await page.getByRole('link', { name: 'Forgot your password?' }).click();
+  await page.waitForLoadState('networkidle');
+  const renew = async (typed: string, password: string) => {
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Recovery code').fill(typed);
+    await page.getByLabel('New password').fill(password);
+    await page.getByRole('button', { name: 'Set the password' }).click();
+  };
+  await renew('AAAA-AAAA-AAAA-AAAA', 'brand-new-22');
+  await expect(page.getByRole('alert')).toContainText('do not belong together');
+  // People type it back in small letters and with spaces.
+  await renew(code.toLowerCase().replaceAll('-', ' '), 'brand-new-22');
+  const next = (await page.getByLabel('Your recovery code').textContent())!;
+  expect(next).not.toBe(code);
+  await page.getByRole('button', { name: /^I saved it/ }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Next lessons' })
+  ).toBeVisible();
+
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Make a new recovery code' }).click();
+  await page.getByLabel('Your current password').fill('brand-new-22');
+  await page.getByRole('button', { name: 'Make the code' }).click();
+  await expect(page.getByLabel('Your recovery code')).not.toHaveText(next);
+  await page.getByRole('button', { name: 'I saved it' }).click();
+  await expect(page.getByRole('button', { name: 'Save settings' })).toHaveCount(
+    0
+  );
+});
+
+test('a student books with only a WhatsApp number', async ({
+  page,
+  browser,
+}) => {
+  const { address } = await makeCoach(page);
+  const sam = await student(browser);
+  await pick(sam, address, '');
+  await sam.getByLabel('WhatsApp number').fill('12345');
+  await sam.getByRole('button', { name: /^Hold / }).click();
+  await expect(sam.getByRole('alert')).toContainText('whole number');
+  await sam.getByLabel('WhatsApp number').fill('0300 1234567');
+  await sam.getByRole('button', { name: /^Hold / }).click();
+  await expect(
+    sam.getByRole('heading', { name: /Your time is held/ })
+  ).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: /Sam/ }).first().click();
+  await expect(
+    page.getByRole('dialog').getByRole('link', { name: /WhatsApp/ })
+  ).toHaveAttribute('href', /wa\.me\/923001234567/);
 });

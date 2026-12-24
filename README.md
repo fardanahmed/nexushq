@@ -17,15 +17,17 @@ It has been online since December 2026. No tutor uses it yet.
 - **A booking page for each tutor.** Three steps to set up: lessons, hours, payment details. Students see times in their own time zone.
 - **Held times.** A hold ends by itself when nobody pays.
 - **Monthly fees.** Who has not paid this month, and a WhatsApp reminder that is already written.
+- **Receipts** as a picture for WhatsApp, also for a tutor without an account.
+- **Students abroad.** A weekly lesson can follow the clock in London, a fee can be in pounds.
 - **A calendar.** Add lessons (also weekly), move them, cancel them, take days off.
 - **A first screen that says what to do.** Payments to check, fees to collect, next lessons, page visits.
 - **A test account.** A visitor can press everything with made-up students, without signing up.
 
-Not built yet: email, password reset and calendar sync.
+Not built yet: email and calendar sync. A forgotten password is replaced with a recovery code from the sign-up.
 
 ## How it is checked
 
-- 36 browser tests go through sign-up, booking, payment and every screen of the app, on wide and narrow screens, with an accessibility scan. 15 unit tests cover fees, dates, messages, receipts and the download.
+- 39 browser tests go through sign-up, booking, payment and every screen of the app, on wide and narrow screens, with an accessibility scan. 15 unit tests cover fees, dates, messages, receipts and the download.
 - One test holds the page's script back, like a slow phone does, and checks that an early tap still counts.
 - Once a day a check on the live site opens a test account, books a lesson and confirms the payment.
 - Double booking is stopped by the database. That part is in the [API](https://github.com/fardanahmed/nexushq-backend), and I wrote about it in [Six people, one slot](https://fardanahmed.github.io/writing/six-people-one-slot/).

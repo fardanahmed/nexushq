@@ -33,6 +33,7 @@ export interface Profile extends CoachPage {
   meetingLink: string;
   windows: OpenWindow[];
   daysOff: string[];
+  hasRecovery?: boolean;
   // When a test account closes. Empty for real ones.
   demoUntil?: string | null;
 }

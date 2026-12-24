@@ -89,6 +89,7 @@ export default function BookingPage({ coach }: { coach: CoachPage }) {
     };
   }, [type, coach.slug, round]);
 
+  const [reach, setReach] = useState({ phone: '', email: '' });
   const chosen = !!start;
   useEffect(() => {
     if (chosen) form.current?.scrollIntoView({ block: 'nearest' });
@@ -300,25 +301,37 @@ export default function BookingPage({ coach }: { coach: CoachPage }) {
                   maxLength={80}
                 />
               </label>
+              <p style={{ marginTop: 0 }}>
+                How can {coach.name} reach you? One of the two is enough.
+              </p>
+              <label style={{ marginTop: 0 }}>
+                WhatsApp number
+                <input
+                  name="phone"
+                  type="tel"
+                  autoComplete="tel"
+                  value={reach.phone}
+                  onChange={(e) =>
+                    setReach({ ...reach, phone: e.target.value })
+                  }
+                  required={!reach.email}
+                  maxLength={30}
+                  pattern="[+\d \(\)\-]*"
+                  title="Numbers only"
+                />
+              </label>
               <label style={{ marginTop: 0 }}>
                 Email
                 <input
                   name="email"
                   type="email"
                   autoComplete="email"
-                  required
+                  value={reach.email}
+                  onChange={(e) =>
+                    setReach({ ...reach, email: e.target.value })
+                  }
+                  required={!reach.phone}
                   maxLength={200}
-                />
-              </label>
-              <label style={{ marginTop: 0 }}>
-                WhatsApp number (optional)
-                <input
-                  name="phone"
-                  type="tel"
-                  autoComplete="tel"
-                  maxLength={30}
-                  pattern="[+\d \(\)\-]*"
-                  title="Numbers only"
                 />
               </label>
               <div style={{ marginTop: 0 }}>

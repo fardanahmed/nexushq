@@ -1107,6 +1107,29 @@ input[type='radio'] {
   display: grid;
   min-height: calc(100dvh - 4rem);
 }
+.keep {
+  max-width: 34rem;
+  padding-block: 3rem 5rem;
+}
+.keep h1 {
+  margin-bottom: 1rem;
+}
+.keep h1:focus {
+  outline: none;
+}
+.code {
+  display: block;
+  border-radius: 12px;
+  background: var(--mist);
+  color: var(--ink);
+  padding: 1.25rem 0.5rem;
+  text-align: center;
+  white-space: nowrap;
+  font-size: clamp(0.9375rem, 4.8vw, 1.625rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  user-select: all;
+}
 .gate-form {
   width: min(100% - 2 * var(--edge), 26rem);
   margin: auto;
