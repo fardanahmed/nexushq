@@ -47,6 +47,8 @@ test('every public page has its own title, description and address', async ({
       'https://www.nexushq.tech/og.png'
     );
     expect(html.match(/<h1/g)?.length, `${path} h1`).toBe(1);
+    // The domain has no mailbox: whoever writes there gets no answer.
+    expect(html, path).not.toContain('href="mailto:');
     seen.add(title).add(description);
   }
   expect(seen.size).toBe(pages.length * 2);
