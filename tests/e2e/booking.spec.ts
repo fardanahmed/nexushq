@@ -266,6 +266,28 @@ test('a tutor collects a monthly fee and adds a lesson it covers', async ({
 
   // A wrong tick can be undone, and a student can be taken off the list.
   await page.goto('/app/#students');
+  await page.getByRole('button', { name: 'Receipt for Bilal Ahmed' }).click();
+  // On a phone the sheet stands on the bottom edge.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect
+    .poll(() =>
+      page
+        .getByRole('dialog')
+        .evaluate((d) => Math.round(d.getBoundingClientRect().bottom))
+    )
+    .toBe(844);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect(
+    page.getByRole('img', { name: /^Received PKR 12,000 from Bilal Ahmed/ })
+  ).toBeVisible();
+  expect(
+    await page
+      .getByRole('link', { name: 'Send as text on WhatsApp' })
+      .getAttribute('href')
+  ).toContain(
+    'wa.me/923001234567?text=Received%20PKR%2012%2C000%20from%20Bilal%20Ahmed%20for%20'
+  );
+  await page.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Edit Bilal Ahmed' }).click();
   await page.getByRole('checkbox', { checked: true }).first().uncheck();
   await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(1);
@@ -342,4 +364,53 @@ test('what someone taps or types before the script is ready still counts', async
   signUpReady();
   await expect(page.getByText('nexushq.tech/book/bilal-ahmed')).toBeVisible();
   await expect(page.getByLabel('Your name')).toHaveValue('Bilal Ahmed');
+});
+
+test('a visitor makes a fee receipt, and what was typed early stays', async ({
+  page,
+}) => {
+  // Hold the page's scripts back, as a slow phone does.
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route(/ReceiptMaker/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/tuition-fee-receipt/', { waitUntil: 'commit' });
+  await page.getByLabel('Your name or academy').fill('Ayesha Khan');
+  release();
+
+  const picture = page.getByRole('img', { name: /receipt|Received/ });
+  await expect(picture).toHaveAttribute(
+    'aria-label',
+    'An example of a fee receipt'
+  );
+  await expect(page.getByLabel('What the fee is for')).toHaveValue(/ 20\d\d$/);
+  await expect(page.getByLabel('Your name or academy')).toHaveValue(
+    'Ayesha Khan'
+  );
+
+  // Nothing leaves while a field is empty. The first empty one is shown.
+  await page.getByRole('button', { name: 'Save as a picture' }).click();
+  await expect(page.getByLabel('Student', { exact: true })).toBeFocused();
+
+  await page.getByLabel('Student', { exact: true }).fill('محمد علی');
+  await page.getByLabel('What the fee is for').fill('January 2027');
+  await page.getByLabel('Amount').fill('12000');
+  await page.getByLabel('Paid by').selectOption('Easypaisa');
+  await page.getByLabel('Date').fill('2027-01-05');
+  await page.getByLabel(/Transaction ID/).fill('4471 9203');
+  await expect(picture).toHaveAttribute(
+    'aria-label',
+    'Received PKR 12,000 from محمد علی for January 2027, by Easypaisa, transaction ID 4471 9203. 5 January 2027. Thank you, Ayesha Khan.'
+  );
+  const saving = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save as a picture' }).click();
+  expect((await saving).suggestedFilename()).toBe('receipt-محمد-علی.png');
+
+  // The next receipt starts with the tutor's name.
+  await page.reload();
+  await expect(page.getByLabel('Your name or academy')).toHaveValue(
+    'Ayesha Khan'
+  );
 });

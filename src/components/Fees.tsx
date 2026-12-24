@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { MonthlyStudent } from '../lib/api';
-import { dateKey, money, shortDay, whatsapp } from '../lib/format';
+import { dateKey, fullDay, money, shortDay, whatsapp } from '../lib/format';
 import {
   addMonths,
   isPaid,
@@ -13,6 +13,7 @@ import {
 } from '../lib/fees';
 import type { Actions, Data } from './App';
 import { Sheet } from './LessonDialogs';
+import ReceiptPicture from './ReceiptPicture';
 
 const ordinal = (n: number) =>
   `${n}${n > 3 && n < 21 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
@@ -124,9 +125,11 @@ export function Monthly({
   change,
 }: Pick<Data, 'profile' | 'monthly'> & Pick<Actions, 'change'>) {
   const [open, setOpen] = useState('');
+  const [receipt, setReceipt] = useState('');
   const today = dateKey(new Date(), profile.timeZone);
   const active = monthly.filter((s) => !s.ended);
   const chosen = active.find((s) => s._id === open);
+  const payer = active.find((s) => s._id === receipt);
   return (
     <section className="card" aria-labelledby="monthly">
       <div className="between">
@@ -161,6 +164,15 @@ export function Monthly({
                     >
                       Edit<span className="sr-only"> {s.name}</span>
                     </button>
+                    {s.paid.length > 0 && (
+                      <button
+                        className="link"
+                        type="button"
+                        onClick={() => setReceipt(s._id)}
+                      >
+                        Receipt<span className="sr-only"> for {s.name}</span>
+                      </button>
+                    )}
                   </p>
                 </div>
                 <Owes s={s} profile={profile} change={change} />
@@ -184,7 +196,59 @@ export function Monthly({
           close={() => setOpen('')}
         />
       )}
+      {payer && (
+        <MonthReceipt
+          s={payer}
+          today={today}
+          from={profile.name}
+          close={() => setReceipt('')}
+        />
+      )}
     </section>
+  );
+}
+
+function MonthReceipt({
+  s,
+  today,
+  from,
+  close,
+}: {
+  s: MonthlyStudent;
+  today: string;
+  from: string;
+  close: () => void;
+}) {
+  const paid = [...s.paid].sort((a, b) => (a.month < b.month ? 1 : -1));
+  const [month, setMonth] = useState(paid[0].month);
+  const amount = paid.find((p) => p.month === month)!.amount;
+  const r = useMemo(
+    () => ({
+      from,
+      student: s.name,
+      // The year is always there: a receipt is kept.
+      what: monthName(month, ''),
+      amount: money(amount, s.currency),
+      date: fullDay(today),
+    }),
+    [from, s, month, amount, today]
+  );
+  return (
+    <Sheet title="Fee receipt" close={close}>
+      {paid.length > 1 && (
+        <label>
+          Month
+          <select value={month} onChange={(e) => setMonth(e.target.value)}>
+            {paid.map((p) => (
+              <option key={p.month} value={p.month}>
+                {monthName(p.month, '')}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <ReceiptPicture r={r} phone={s.phone} />
+    </Sheet>
   );
 }
 

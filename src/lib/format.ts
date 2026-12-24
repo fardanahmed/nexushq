@@ -1,6 +1,17 @@
 import type { Status } from './api';
 
 const LOCALE = 'en-GB';
+// The ones our tutors use most.
+export const currencies = [
+  'PKR',
+  'BDT',
+  'INR',
+  'AED',
+  'SAR',
+  'USD',
+  'GBP',
+  'EUR',
+];
 export const money = (price: number, currency: string) =>
   price === 0
     ? 'Free'
@@ -37,6 +48,14 @@ export const shortDay = (at: string | Date, timeZone?: string) =>
     month: 'short',
     timeZone,
   }).format(new Date(at));
+// "5 January 2027", from a date written like 2027-01-05.
+export const fullDay = (key: string) =>
+  new Intl.DateTimeFormat(LOCALE, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(Date.parse(`${key}T12:00:00Z`));
 // 2027-01-04, the date where the clock is. Sorts and compares as text.
 export const dateKey = (at: string | Date, timeZone?: string) =>
   new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(at));

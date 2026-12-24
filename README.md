@@ -25,7 +25,7 @@ Not built yet: email, password reset and calendar sync.
 
 ## How it is checked
 
-- 28 browser tests go through sign-up, booking, payment and every screen of the app, on wide and narrow screens, with an accessibility scan. 10 unit tests cover fees, dates and messages.
+- 30 browser tests go through sign-up, booking, payment and every screen of the app, on wide and narrow screens, with an accessibility scan. 12 unit tests cover fees, dates, messages and receipts.
 - One test holds the page's script back, like a slow phone does, and checks that an early tap still counts.
 - Once a day a check on the live site opens a test account, books a lesson and confirms the payment.
 - Double booking is stopped by the database. That part is in the [API](https://github.com/fardanahmed/nexushq-backend), and I wrote about it in [Six people, one slot](https://fardanahmed.github.io/writing/six-people-one-slot/).
@@ -55,7 +55,7 @@ Open `http://localhost:4321/book/demo-tutor/` to book. The demo tutor's sign-in 
 | `pnpm typecheck` | Types, also in the Astro files |
 | `pnpm lint`, `pnpm format:check` | Style |
 | `pnpm test` | Unit tests |
-| `pnpm test:e2e` | Browser tests. It starts both apps. Set `NEXUSHQ_BACKEND_DIR` if the API is not in `../nexushq-backend`, and `PLAYWRIGHT_CHANNEL=chrome` to use the Chrome you have. |
+| `pnpm test:e2e` | Browser tests. It starts both apps. Set `NEXUSHQ_API_PORT` to use another port than 5000, `NEXUSHQ_BACKEND_DIR` if the API is not in `../nexushq-backend`, and `PLAYWRIGHT_CHANNEL=chrome` to use the Chrome you have. |
 | `pnpm build` | Production build |
 
 The pre-commit hook runs the style and type checks and the browser tests.

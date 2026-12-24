@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 // The API runs from the nexushq-backend repository with a throwaway database.
 const backend = process.env.NEXUSHQ_BACKEND_DIR || '../nexushq-backend';
+const port = Number(process.env.NEXUSHQ_API_PORT) || 5000;
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -21,7 +22,8 @@ export default defineConfig({
     {
       command: 'npm run dev:memory',
       cwd: backend,
-      port: 5000,
+      port,
+      env: { PORT: String(port) },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },
@@ -30,7 +32,7 @@ export default defineConfig({
       url: 'http://localhost:4321',
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
-      env: { PUBLIC_BACKEND_API_URL: 'http://localhost:5000' },
+      env: { PUBLIC_BACKEND_API_URL: `http://localhost:${port}` },
     },
   ],
 });
