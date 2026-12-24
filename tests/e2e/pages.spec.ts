@@ -17,7 +17,12 @@ const pages = [
   '/signup/',
   '/try/',
 ];
-const appPages = ['/login/', '/book/demo-tutor/', '/booking/demo-ZainAli-2/'];
+const appPages = [
+  '/login/',
+  '/forgot/',
+  '/book/demo-tutor/',
+  '/booking/demo-ZainAli-2/',
+];
 const tabs = ['today', 'calendar', 'students', 'settings'];
 
 test('every public page has its own title, description and address', async ({

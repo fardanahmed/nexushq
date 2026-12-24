@@ -1,8 +1,37 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, messageOf, session, wake } from '../lib/api';
+import KeepCode from './KeepCode';
 
-// Sign up and log in share one form. The page decides which one it is.
-export default function Gate({ fresh }: { fresh: boolean }) {
+const words = {
+  signup: {
+    title: 'Create your page',
+    button: 'Sign up',
+    busy: 'Creating your page',
+    path: 'register',
+    to: '/start/',
+  },
+  login: {
+    title: 'Welcome back',
+    button: 'Log in',
+    busy: 'Logging in',
+    path: 'login',
+    to: '/app/',
+  },
+  forgot: {
+    title: 'Set a new password',
+    button: 'Set the password',
+    busy: 'Checking the code',
+    path: 'recover',
+    to: '/app/',
+  },
+};
+
+// Sign up, log in and a new password share one form. The page decides which one it is.
+export default function Gate({ page }: { page: keyof typeof words }) {
+  const fresh = page === 'signup';
+  const forgot = page === 'forgot';
+  const { title, button, busy: wait, path, to } = words[page];
+  const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const typed = useRef<HTMLInputElement>(null);
   const [show, setShow] = useState(false);
@@ -22,12 +51,13 @@ export default function Gate({ fresh }: { fresh: boolean }) {
     setBusy(true);
     setError('');
     try {
-      const { token } = await api<{ token: string }>(
-        `/auth/${fresh ? 'register' : 'login'}`,
-        { method: 'POST', body }
-      );
+      const { token, recovery } = await api<{
+        token: string;
+        recovery?: string;
+      }>(`/auth/${path}`, { method: 'POST', body });
       session.set(token);
-      location.assign(fresh ? '/start/' : '/app/');
+      if (recovery) setCode(recovery);
+      else location.assign(to);
     } catch (err) {
       setError(messageOf(err));
       setBusy(false);
@@ -43,15 +73,35 @@ export default function Gate({ fresh }: { fresh: boolean }) {
       .replace(/^-|-$/g, '')
       .slice(0, 30) || 'your-name';
 
+  if (code)
+    return (
+      <div className="wrap keep">
+        <h1 ref={(h) => h?.focus()} tabIndex={-1}>
+          Keep this code
+        </h1>
+        <KeepCode
+          code={code}
+          next={
+            fresh ? 'I saved it, set up my page' : 'I saved it, open my page'
+          }
+          done={() => location.assign(to)}
+        />
+      </div>
+    );
+
   return (
     <div className="gate">
       <form className="gate-form stack" onSubmit={submit} method="post">
         <div>
-          <h1>{fresh ? 'Create your page' : 'Welcome back'}</h1>
+          <h1>{title}</h1>
           <p style={{ marginTop: '0.5rem' }}>
-            {fresh ? 'Free for now. Already have an account? ' : 'New here? '}
-            <a href={fresh ? '/login/' : '/signup/'}>
-              {fresh ? 'Log in' : 'Sign up'}
+            {fresh
+              ? 'Free for now. Already have an account? '
+              : forgot
+                ? 'You need the code we showed you when you signed up. Remember the password? '
+                : 'New here? '}
+            <a href={page === 'login' ? '/signup/' : '/login/'}>
+              {page === 'login' ? 'Sign up' : 'Log in'}
             </a>
           </p>
           {fresh && (
@@ -84,18 +134,36 @@ export default function Gate({ fresh }: { fresh: boolean }) {
             maxLength={200}
           />
         </label>
+        {forgot && (
+          <label>
+            Recovery code
+            <input
+              name="code"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              required
+              maxLength={100}
+              placeholder="XXXX-XXXX-XXXX-XXXX"
+            />
+          </label>
+        )}
         <div>
-          <label htmlFor="password">Password</label>
+          <label htmlFor="password">
+            {forgot ? 'New password' : 'Password'}
+          </label>
           <span className="secret">
             <input
               id="password"
               name="password"
               type={show ? 'text' : 'password'}
-              autoComplete={fresh ? 'new-password' : 'current-password'}
+              autoComplete={
+                page === 'login' ? 'current-password' : 'new-password'
+              }
               required
-              minLength={fresh ? 8 : 1}
+              minLength={page === 'login' ? 1 : 8}
               maxLength={72}
-              aria-describedby={fresh ? 'rule' : undefined}
+              aria-describedby={page === 'login' ? undefined : 'rule'}
             />
             <button
               type="button"
@@ -106,26 +174,20 @@ export default function Gate({ fresh }: { fresh: boolean }) {
               {show ? 'Hide' : 'Show'}
             </button>
           </span>
-          {fresh && (
+          {page !== 'login' && (
             <span className="hint" id="rule" style={{ marginTop: '0.375rem' }}>
-              8 characters or more. Save it somewhere: there is no reset by
-              email yet.
+              8 characters or more.
             </span>
           )}
         </div>
         {error && (
           <p className="error" role="alert">
             {error}
+            {forgot && ' If you just set a new password, log in with it.'}
           </p>
         )}
         <button className="btn wide" disabled={busy} aria-busy={busy}>
-          {fresh
-            ? busy
-              ? 'Creating your page'
-              : 'Sign up'
-            : busy
-              ? 'Logging in'
-              : 'Log in'}
+          {busy ? wait : button}
         </button>
         {fresh ? (
           <p className="quiet">
@@ -134,7 +196,13 @@ export default function Gate({ fresh }: { fresh: boolean }) {
           </p>
         ) : (
           <p className="quiet">
-            Forgot your password? <a href="/contact/">Write to us</a>.
+            {forgot ? (
+              <>
+                No code? <a href="/contact/">Write to us</a>.
+              </>
+            ) : (
+              <a href="/forgot/">Forgot your password?</a>
+            )}
           </p>
         )}
       </form>
