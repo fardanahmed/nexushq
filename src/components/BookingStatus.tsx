@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, messageOf, type ClientBooking } from '../lib/api';
+import { API, api, messageOf, type ClientBooking } from '../lib/api';
 import {
   day,
   googleCalendar,
@@ -140,6 +140,9 @@ export default function BookingStatus({ token }: { token: string }) {
               })}
             >
               Add to Google Calendar
+            </a>
+            <a href={`${API}/api/bookings/${token}/lesson.ics`}>
+              iPhone or Outlook
             </a>
           </div>
         )}

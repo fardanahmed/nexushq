@@ -20,11 +20,12 @@ It has been online since December 2026. No tutor uses it yet.
 - **Receipts** as a picture for WhatsApp, also for a tutor without an account.
 - **Students abroad.** A weekly lesson can follow the clock in London, a fee can be in pounds.
 - **A calendar.** Add lessons (also weekly, on several days), move them, cancel them, take days off.
+- **The tutor's own calendar.** A private link shows the lessons in Google Calendar or on a phone.
 - **Notifications** on the tutor's phone when someone books, pays or cancels. Web Push, no app store.
 - **A first screen that says what to do.** Payments to check, fees to collect, next lessons, page visits.
 - **A test account.** A visitor can press everything with made-up students, without signing up.
 
-Not built yet: email and calendar sync. A forgotten password is replaced with a recovery code from the sign-up.
+Not built yet: email, and reading the tutor's own calendar. A forgotten password is replaced with a recovery code from the sign-up.
 
 ## How it is checked
 

@@ -34,6 +34,7 @@ export interface Profile extends CoachPage {
   windows: OpenWindow[];
   daysOff: string[];
   hasRecovery?: boolean;
+  hasCalendar?: boolean;
   // When a test account closes. Empty for real ones.
   demoUntil?: string | null;
 }

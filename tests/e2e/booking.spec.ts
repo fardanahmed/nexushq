@@ -93,6 +93,25 @@ test('a new tutor signs up, gets booked and gets paid', async ({
     sam.getByRole('link', { name: 'Join the lesson' })
   ).toHaveAttribute('href', 'https://meet.example.com/physics');
 
+  // The lesson in the student's own calendar, and in the tutor's until the link is stopped.
+  const file = await sam
+    .getByRole('link', { name: 'iPhone or Outlook' })
+    .getAttribute('href');
+  expect(await (await page.request.get(file!)).text()).toContain(', Physics');
+  await page.goto('/app/#settings');
+  await page.getByRole('button', { name: 'Make a calendar link' }).click();
+  const link = page.getByLabel('Your calendar link');
+  const feed = (await link.textContent())!;
+  expect(await (await page.request.get(feed)).text()).toContain(
+    'SUMMARY:Sam\\, Physics'
+  );
+  await expect(
+    page.getByRole('link', { name: 'Add to Google Calendar' })
+  ).toHaveAttribute('href', /cid=webcal%3A%2F%2F.+\.ics$/);
+  await page.getByRole('button', { name: 'Stop the link' }).click();
+  await expect(link).toHaveCount(0);
+  expect((await page.request.get(feed)).status()).toBe(404);
+
   await page.getByRole('link', { name: 'Students' }).click();
   await page.getByText('PKR 3,000 paid').click();
   await page.getByRole('button', { name: /Physics/ }).click();
