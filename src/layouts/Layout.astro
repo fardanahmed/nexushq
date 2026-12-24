@@ -43,7 +43,7 @@ const here = (href: string) => (Astro.url.pathname === href ? 'page' : undefined
     <link rel="preload" href={display} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={text} as="font" type="font/woff2" crossorigin />
     {(bare || !chrome) && API && <link rel="preconnect" href={API} crossorigin />}
-    <meta name="theme-color" content="#1f5eff" />
+    <meta name="theme-color" content="#ffffff" />
     {app && <><link rel="manifest" href="/manifest.webmanifest" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /></>}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Till Paid" />
@@ -68,7 +68,7 @@ const here = (href: string) => (Astro.url.pathname === href ? 'page' : undefined
                 {links.map((l) => <a href={l.href} aria-current={here(l.href)}>{l.label}</a>)}
               </nav>
               <a class="login" href="/login/">Log in</a>
-              <a class="btn" href="/signup/">Sign up</a>
+              <a class="btn line" href="/signup/">Sign up</a>
               <details class="menu">
                 <summary aria-label="Menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></summary>
                 <ul>

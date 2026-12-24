@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* A school timetable: blue board, yellow while a lesson waits for payment, green once it is paid. */
+/* A school timetable in daylight: yellow while a lesson waits for payment, green once it is paid, blue for the one main button. */
 @property --h {
   syntax: '<length>';
   inherits: true;
@@ -13,6 +13,11 @@
   --blue-deep: #1443c8;
   --sky: #e8efff;
   --mist: #f4f7fd;
+  /* The ground of the first screen and three soft round spots on it. */
+  --ground: #f3f8ff;
+  --spot-sky: #c6e1ff;
+  --spot-sun: #ffe29a;
+  --spot-mint: #bcebd6;
   --line: #d8e0f0;
   --field: #7a87a8;
   --sun: #ffc233;
@@ -26,7 +31,8 @@
   --round: 1rem;
   --lift:
     0 1px 2px rgb(15 27 61 / 0.06), 0 12px 32px -16px rgb(15 27 61 / 0.28);
-  color-scheme: light;
+  /* `only`: some phones darken light pages by themselves. */
+  color-scheme: only light;
 }
 
 @layer base {
@@ -206,14 +212,6 @@
 .btn.sun:hover {
   background: #ffd36b;
   border-color: #ffd36b;
-}
-.btn.ghost {
-  background: transparent;
-  border-color: rgb(255 255 255 / 0.7);
-}
-.btn.ghost:hover {
-  background: rgb(255 255 255 / 0.12);
-  border-color: #fff;
 }
 .btn.paid {
   background: var(--leaf);
@@ -451,6 +449,10 @@ input[type='radio'] {
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
 }
+body:has(.spots) .top {
+  background: rgb(243 248 255 / 0.9);
+  border-color: transparent;
+}
 .top .wrap {
   display: flex;
   flex-wrap: wrap;
@@ -547,19 +549,16 @@ input[type='radio'] {
   }
 }
 .foot {
-  background: var(--ink);
-  color: #c9d3ee;
+  background: var(--ground);
+  border-top: 1px solid var(--line);
 }
 .foot .wrap {
   display: grid;
   gap: 2rem 3rem;
   padding-block: 3.5rem;
 }
-.foot .brand {
-  color: #fff;
-}
 .foot a {
-  color: #fff;
+  color: var(--ink);
   text-decoration: none;
 }
 .foot a:hover {
@@ -569,30 +568,55 @@ input[type='radio'] {
   display: inline-block;
   padding-block: 0.375rem;
 }
-.foot :focus-visible {
-  outline-color: var(--sun);
-}
 @media (min-width: 48rem) {
   .foot .wrap {
     grid-template-columns: 2fr 1.2fr 1fr;
   }
 }
 
+/* Light ground with three soft spots. Each place says where they are and how large. */
+.spots {
+  background:
+    radial-gradient(
+      circle at var(--sun-at),
+      var(--spot-sun) 0 var(--sun-size),
+      transparent calc(var(--sun-size) + 1.5rem)
+    ),
+    radial-gradient(
+      circle at var(--mint-at),
+      var(--spot-mint) 0 var(--mint-size),
+      transparent calc(var(--mint-size) + 1.5rem)
+    ),
+    radial-gradient(
+      circle at var(--sky-at),
+      var(--spot-sky) 0 var(--sky-size),
+      transparent calc(var(--sky-size) + 1.5rem)
+    ),
+    var(--ground);
+}
+
 /* Home: the opening */
 .hero {
-  position: relative;
+  /* Behind the timetable. In one column that is counted from the bottom: the pane under it, then half its height. */
+  --sun-at: 58% calc(100% - 13rem - 36vw);
+  --sun-size: clamp(8rem, 38vw, 20rem);
+  --mint-at: 12% calc(100% - var(--mint-size) - 1.5rem);
+  --mint-size: clamp(4.5rem, 9vw, 9rem);
+  --sky-at: 99% calc(100% - var(--sky-size) - 1.5rem);
+  --sky-size: clamp(5rem, 11vw, 11rem);
   overflow: hidden;
-  background: var(--blue);
-  color: #fff;
 }
-.hero :is(h1, b) {
-  color: #fff;
+@media (min-width: 62rem) {
+  .hero {
+    --sun-at: 74% 38%;
+    --sun-size: min(20vw, 20rem);
+    --mint-at: 48% calc(100% - var(--mint-size) - 1.5rem);
+  }
 }
 .hero h1 {
-  font-size: clamp(3rem, 2rem + 4.4vw, 5.5rem);
-  font-weight: 800;
-  line-height: 0.96;
-  letter-spacing: -0.03em;
+  font-size: clamp(2.5rem, 1.7rem + 3vw, 4.25rem);
+  line-height: 1;
+  letter-spacing: -0.025em;
 }
 .hero .wrap {
   display: grid;
@@ -615,9 +639,6 @@ input[type='radio'] {
 }
 .hero .free {
   margin-top: 0.875rem;
-}
-.hero :focus-visible {
-  outline-color: var(--sun);
 }
 @media (min-width: 62rem) {
   .hero .wrap {
@@ -657,7 +678,7 @@ input[type='radio'] {
   border-radius: 0.5rem;
   transform: translateZ(-1px);
   box-shadow: calc(var(--cell) * -0.5) calc(var(--cell) * 0.6)
-    calc(var(--cell) * 0.7) rgb(6 28 100 / 0.5);
+    calc(var(--cell) * 0.7) rgb(15 27 61 / 0.24);
 }
 .slab::before,
 .slab::after {
@@ -679,6 +700,8 @@ input[type='radio'] {
   transform: rotateY(-90deg);
 }
 .board > .tag {
+  /* Where a browser draws the board flat, the hours and days still lie on top of it. */
+  position: relative;
   display: grid;
   place-items: center;
   color: var(--body);
@@ -776,13 +799,11 @@ input[type='radio'] {
   max-width: 30rem;
   margin-inline: auto;
   padding: 1.125rem 1.25rem;
-  background: #fff;
-  color: var(--body);
+  background: rgb(255 255 255 / 0.62);
+  backdrop-filter: blur(14px) saturate(1.3);
+  border: 1px solid #fff;
   border-radius: var(--round);
-  box-shadow: 0 1.5rem 3rem -1.5rem rgb(6 28 100 / 0.7);
-}
-.receipt b {
-  color: var(--ink);
+  box-shadow: 0 1.5rem 2.5rem -1.5rem rgb(15 27 61 / 0.35);
 }
 .key {
   display: flex;
@@ -805,28 +826,28 @@ input[type='radio'] {
   padding-block: clamp(3.5rem, 8vw, 6.5rem);
 }
 .band.mist {
-  background: var(--mist);
+  background: var(--ground);
 }
-.band.deep {
-  background: var(--ink);
-  color: #c9d3ee;
+.band.mint {
+  background: #eaf8f1;
 }
-.band.deep :is(h2, h3, b) {
-  color: #fff;
+.band.spots {
+  --sun-at: 97% 62%;
+  --sun-size: 5rem;
+  --mint-at: 82% 89%;
+  --mint-size: 2rem;
+  --sky-at: 100% 92%;
+  --sky-size: 3rem;
 }
-.band.deep a:not(.btn) {
-  color: #fff;
-}
-.band.blue {
-  background: var(--blue);
-  color: #fff;
-}
-.band.blue a:not(.btn) {
-  color: inherit;
-}
-
-.band.blue h2 {
-  color: #fff;
+@media (min-width: 58rem) {
+  .band.spots {
+    --sun-at: 80% 46%;
+    --sun-size: min(10vw, 11rem);
+    --mint-at: 68% 76%;
+    --mint-size: min(5vw, 5rem);
+    --sky-at: 95% 74%;
+    --sky-size: min(7vw, 7rem);
+  }
 }
 .band h2 + p {
   margin-top: 1rem;
@@ -900,13 +921,13 @@ input[type='radio'] {
   min-height: 21rem;
   padding: 1.5rem;
   border-radius: 1.5rem;
-  background: var(--sky);
+  background: var(--spot-sky);
 }
 .peek.is-sun {
-  background: var(--sun);
+  background: var(--spot-sun);
 }
 .peek.is-leaf {
-  background: #a9e6cb;
+  background: var(--spot-mint);
 }
 .sheet {
   display: grid;
@@ -987,15 +1008,15 @@ input[type='radio'] {
   align-items: center;
   gap: 1rem;
   padding: 1rem 1.25rem;
-  background: #1c2b58;
+  background: #fff;
   border-radius: var(--round);
-  color: #fff;
+  color: var(--ink);
   font-weight: 600;
 }
 .flow .icon {
   width: 1.75rem;
   height: 1.75rem;
-  color: var(--sun);
+  color: var(--leaf);
 }
 .faq details {
   border-bottom: 1px solid var(--line);
@@ -1129,6 +1150,13 @@ input[type='radio'] {
 
 /* Sign up and log in */
 .gate {
+  /* Beside the form, never behind its fields. */
+  --sun-at: 100% 5.5rem;
+  --sun-size: 4.5rem;
+  --mint-at: 60% 100%;
+  --mint-size: clamp(3rem, 9vw, 10rem);
+  --sky-at: 100% 98%;
+  --sky-size: clamp(4rem, 12vw, 13rem);
   display: grid;
   min-height: calc(100dvh - 4rem);
 }
@@ -1168,6 +1196,8 @@ input[type='radio'] {
 }
 @media (min-width: 58rem) {
   .gate {
+    --sun-at: 82% 42%;
+    --sun-size: min(17vw, 17rem);
     grid-template-columns: 1fr 1fr;
   }
   .gate-side {
@@ -1176,13 +1206,10 @@ input[type='radio'] {
     justify-items: center;
     gap: 1.25rem;
     padding: 3rem;
-    background: var(--blue);
-    color: #fff;
   }
   .gate-side .sheet {
     width: 23rem;
     max-width: 100%;
-    color: var(--body);
   }
 }
 .address {

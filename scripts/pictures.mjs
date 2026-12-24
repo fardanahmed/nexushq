@@ -52,7 +52,7 @@ const open = async (path, options) => {
 
 // The picture shown when somebody shares a link: the first screen, without its buttons.
 const share = await open('/', { viewport: { width: 1200, height: 630 } });
-await share.evaluate((mark) => {
+await share.evaluate((logo) => {
   const hero = document.querySelector('.hero');
   document.body.replaceChildren(hero);
   hero
@@ -60,21 +60,19 @@ await share.evaluate((mark) => {
     .forEach((e) => e.remove());
   hero
     .querySelector('h1')
-    .insertAdjacentHTML(
-      'beforebegin',
-      `<p class="name">${mark.replace(/viewBox=".*?"/, 'viewBox="7.5 10 25 22.5"')}Till Paid</p>`
-    );
+    .insertAdjacentHTML('beforebegin', `<p class="name">${logo}Till Paid</p>`);
   const style = document.createElement('style');
   style.textContent = `
+    .hero { --sun-at: 76% 45%; --sun-size: 245px; --mint-at: 47% 88%; --mint-size: 95px; --sky-at: 97% 84%; --sky-size: 120px }
     .hero, .hero .wrap { height: 630px; padding: 0; margin: 0; max-width: none; width: 1200px }
     .hero .wrap { grid-template-columns: 540px 1fr; gap: 0; padding-left: 56px }
-    .hero h1 { font-size: 84px; margin: 22px 0 0 }
+    .hero h1 { font-size: 72px; margin: 26px 0 0 }
     .hero .lede { font-size: 25px; line-height: 1.5; margin: 24px 0 0 }
-    .name { display: flex; align-items: center; gap: 14px; margin: 0; color: #fff; font: 700 34px 'Gabarito Variable' }
-    .name svg { width: 46px }
+    .name { display: flex; align-items: center; gap: 14px; margin: 0; color: #0f1b3d; font: 700 34px 'Gabarito Variable' }
+    .name svg { width: 52px }
     .scene { --cell: 86px }`;
   document.head.append(style);
-}, mark);
+}, svg);
 await share.waitForTimeout(500);
 await share.screenshot({ path: 'public/og.png' });
 
