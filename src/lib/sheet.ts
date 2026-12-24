@@ -25,7 +25,7 @@ export function sheet(o: {
       b.title,
       b.price,
       b.currency,
-      statusText[b.status],
+      statusText[b.status] + (b.missed ? ', did not come' : ''),
       b.reference,
       b.note,
     ]),

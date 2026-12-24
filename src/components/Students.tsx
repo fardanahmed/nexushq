@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import type { CoachBooking } from '../lib/api';
-import { dateKey, shortDay, statusShort, time, whatsapp } from '../lib/format';
+import {
+  dateKey,
+  shortDay,
+  state,
+  statusShort,
+  time,
+  whatsapp,
+} from '../lib/format';
 import type { Actions, Data } from './App';
 import { save, sheet } from '../lib/sheet';
 import { Monthly } from './Fees';
@@ -134,8 +141,8 @@ export default function Students({
                               </span>
                             )}
                           </span>
-                          <span className={`pill ${b.status}`}>
-                            {statusShort[b.status]}
+                          <span className={`pill ${state(b).tone}`}>
+                            {state(b).short}
                           </span>
                         </button>
                       </li>

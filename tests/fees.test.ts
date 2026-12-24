@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import type { MonthlyStudent } from '../src/lib/api.ts';
 import {
   addMonths,
+  family,
   monthName,
   owing,
   reminder,
@@ -58,21 +59,48 @@ test('the months to tick run from the start, or a year back, to next month', () 
 
 test('the reminder says what is owed and how to pay', () => {
   assert.equal(
-    reminder({
-      name: 'Bilal',
-      months: ['November', 'December'],
-      amount: 'PKR 24,000',
-      pay: 'JazzCash 0300 0000000',
-    }),
+    reminder([student()], '2026-12-24', 'JazzCash 0300 0000000'),
     'Hi Bilal, the fees for November and December are PKR 24,000.\n\nYou can pay here:\nJazzCash 0300 0000000'
   );
   assert.equal(
-    reminder({
-      name: 'Bilal',
-      months: ['December'],
-      amount: 'PKR 12,000',
-      pay: '',
-    }),
+    reminder([student({ since: '2026-12' })], '2026-12-24', ''),
     'Hi Bilal, the fee for December is PKR 12,000.'
+  );
+});
+
+test('a parent gets one reminder for all children', () => {
+  const bilal = student({ phone: '0300 1234567' });
+  const sana = student({
+    _id: '2',
+    name: 'Sana',
+    phone: '+92 300 1234567',
+    since: '2026-12',
+    fee: 10000,
+  });
+  const others = [
+    student({ _id: '3', name: 'Other number', phone: '0301 1234567' }),
+    student({
+      _id: '4',
+      name: 'Paid in pounds',
+      phone: '03001234567',
+      currency: 'GBP',
+    }),
+    student({
+      _id: '5',
+      name: 'Not due',
+      phone: '03001234567',
+      since: '2027-01',
+    }),
+    student({ _id: '6', name: 'No number' }),
+  ];
+  const all = [others[0], bilal, others[1], sana, others[2], others[3]];
+  const today = '2026-12-24';
+  assert.deepEqual(family(sana, all, today), [bilal, sana]);
+  // Students without a number have nothing in common.
+  const none = student({ _id: '7', name: 'No number too' });
+  assert.deepEqual(family(none, [...all, none], today), [none]);
+  assert.equal(
+    reminder([bilal, sana], today, 'JazzCash 0300 0000000'),
+    'Hi, the fees for Bilal and Sana are PKR 34,000 together.\n\nBilal, November and December: PKR 24,000\nSana, December: PKR 10,000\n\nYou can pay here:\nJazzCash 0300 0000000'
   );
 });

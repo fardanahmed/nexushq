@@ -10,7 +10,7 @@ import {
   moment,
   money,
   price,
-  statusText,
+  state,
   time,
   whatsapp,
   zoneName,
@@ -131,7 +131,7 @@ export function Lesson({
   return (
     <Sheet title={b.client.name} close={close}>
       <div className="stack tight">
-        <span className={`pill ${b.status}`}>{statusText[b.status]}</span>
+        <span className={`pill ${state(b).tone}`}>{state(b).text}</span>
         <p className="big">
           {day(b.start, tz)}, {time(b.start, tz)}
         </p>
@@ -192,7 +192,29 @@ export function Lesson({
               Make a receipt
             </button>
           )}
+          {b.status === 'confirmed' && Date.parse(b.start) < Date.now() && (
+            <button
+              className="btn line"
+              type="button"
+              disabled={!!busy}
+              aria-busy={busy === 'missed'}
+              onClick={() =>
+                send(
+                  'missed',
+                  { missed: !b.missed },
+                  `${b.client.name} ${b.missed ? 'came' : 'did not come'}`
+                )
+              }
+            >
+              {b.missed ? 'They did come' : 'Did not come'}
+            </button>
+          )}
         </div>
+      )}
+      {b.missed && b.status === 'confirmed' && (
+        <p className="hint">
+          For a make-up lesson, move this one to a new time.
+        </p>
       )}
       <form
         className="stack tight"

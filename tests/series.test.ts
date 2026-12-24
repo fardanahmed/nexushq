@@ -77,6 +77,13 @@ test('lessons of a month are counted on the tutor’s calendar', () => {
   ];
   assert.deepEqual(lessonsIn(lessons, 'Hira', '2027-01', now, tz), {
     done: 2,
+    missed: 0,
+    ahead: 1,
+  });
+  const missed = lessons.map((b, i) => (i === 0 ? { ...b, missed: true } : b));
+  assert.deepEqual(lessonsIn(missed, 'Hira', '2027-01', now, tz), {
+    done: 1,
+    missed: 1,
     ahead: 1,
   });
 });

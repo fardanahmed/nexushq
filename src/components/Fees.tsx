@@ -11,6 +11,7 @@ import {
 } from '../lib/format';
 import {
   addMonths,
+  family,
   isPaid,
   list,
   monthName,
@@ -48,14 +49,16 @@ function status(s: MonthlyStudent, today: string): [string, string] {
 function Owes({
   s,
   profile,
+  monthly,
   change,
-}: { s: MonthlyStudent } & Pick<Data, 'profile'> & Pick<Actions, 'change'>) {
+}: { s: MonthlyStudent } & Pick<Data, 'profile' | 'monthly'> &
+  Pick<Actions, 'change'>) {
   const [busy, setBusy] = useState(false);
   const today = dateKey(new Date(), profile.timeZone);
   const months = owing(s, today);
   const names = months.map((m) => monthName(m, today));
   if (!months.length) return null;
-  const amount = money(s.fee * months.length, s.currency);
+  const together = family(s, monthly, today);
   return (
     <div className="actions">
       <button
@@ -93,23 +96,26 @@ function Owes({
           <span className="sr-only"> from {s.name}</span>
         </span>
       </button>
-      <a
-        className="btn line"
-        href={whatsapp(
-          reminder({
-            name: s.name,
-            months: names,
-            amount: amount.replace(/\u00a0/g, ' '),
-            pay: wholeNumbers(profile.payInstructions),
-          }),
-          s.phone
-        )}
-      >
-        <span>
-          Remind<span className="sr-only"> {s.name}</span>
-          <span className="roomy"> on WhatsApp</span>
-        </span>
-      </a>
+      {together[0]._id === s._id ? (
+        <a
+          className="btn line"
+          href={whatsapp(
+            reminder(together, today, wholeNumbers(profile.payInstructions)),
+            s.phone
+          )}
+        >
+          <span>
+            Remind
+            <span className="sr-only">
+              {' '}
+              {list(together.map((o) => o.name))}
+            </span>
+            <span className="roomy"> on WhatsApp</span>
+          </span>
+        </a>
+      ) : (
+        <small>In the reminder for {together[0].name}</small>
+      )}
     </div>
   );
 }
@@ -121,7 +127,14 @@ export function FeesDue({
   change,
 }: Pick<Data, 'profile' | 'monthly'> & Pick<Actions, 'change'>) {
   const today = dateKey(new Date(), profile.timeZone);
-  const late = monthly.filter((s) => owing(s, today).length);
+  // Children of one parent stand together.
+  const late = [
+    ...new Set(
+      monthly
+        .filter((s) => owing(s, today).length)
+        .flatMap((s) => family(s, monthly, today))
+    ),
+  ];
   if (!late.length) return null;
   return (
     <section className="card" aria-labelledby="fees-due">
@@ -135,7 +148,7 @@ export function FeesDue({
               {money(s.fee * owing(s, today).length, s.currency)} for{' '}
               {list(owing(s, today).map((m) => monthName(m, today)))}
             </p>
-            <Owes s={s} profile={profile} change={change} />
+            <Owes s={s} profile={profile} monthly={monthly} change={change} />
           </li>
         ))}
       </ul>
@@ -200,7 +213,12 @@ export function Monthly({
                     tone={tone}
                   />
                 </button>
-                <Owes s={s} profile={profile} change={change} />
+                <Owes
+                  s={s}
+                  profile={profile}
+                  monthly={monthly}
+                  change={change}
+                />
               </li>
             );
           })}
@@ -292,7 +310,7 @@ function Student({
   receipt,
 }: {
   s?: MonthlyStudent;
-  lessons?: { done: number; ahead: number };
+  lessons?: ReturnType<typeof lessonsIn>;
   today: string;
   currency: string;
   change: Actions['change'];
@@ -324,9 +342,10 @@ function Student({
     <Sheet title={s ? s.name : 'Add a monthly student'} close={close}>
       {s && (
         <>
-          {lessons && lessons.done + lessons.ahead > 0 && (
+          {lessons && lessons.done + lessons.missed + lessons.ahead > 0 && (
             <p>
               Lessons in {monthName(now, today)}: {lessons.done} done
+              {lessons.missed > 0 && `, ${lessons.missed} missed`}
               {lessons.ahead > 0 && `, ${lessons.ahead} to come`}
             </p>
           )}

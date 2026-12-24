@@ -92,6 +92,16 @@ export const statusShort: Record<Status, string> = {
   expired: 'Not paid',
 };
 
+// The colour and the words for a lesson. One that the student missed has its own.
+export const state = (b: { status: Status; missed?: boolean }) =>
+  b.missed && b.status === 'confirmed'
+    ? { tone: 'missed', text: 'Did not come', short: 'Missed' }
+    : {
+        tone: b.status,
+        text: statusText[b.status],
+        short: statusShort[b.status],
+      };
+
 // Next to Urdu letters, "0300 1234567" is shown with its halves swapped. Without the space it stays one number.
 export const wholeNumbers = (text: string) =>
   /[\u0590-\u08ff]/.test(text)
@@ -103,13 +113,15 @@ export const latest = (timeZone: string) =>
   dateKey(new Date(Date.now() + 700 * 86_400_000), timeZone);
 
 // A phone number as WhatsApp wants it: digits with the country code. Pakistani numbers are often written 03xx.
-export const whatsapp = (text: string, phone = '') => {
+export const chatNumber = (phone = '') => {
   const digits = phone
     .replace(/\D/g, '')
     .replace(/^00/, '')
     .replace(/^0(?=3\d{9}$)/, '92');
-  return `https://wa.me/${digits.length >= 10 ? digits : ''}?text=${encodeURIComponent(text)}`;
+  return digits.length >= 10 ? digits : '';
 };
+export const whatsapp = (text: string, phone = '') =>
+  `https://wa.me/${chatNumber(phone)}?text=${encodeURIComponent(text)}`;
 
 // A date and a wall-clock time in a time zone, as a moment. Null when the clocks skip that time.
 export const moment = (date: string, clock: string, timeZone: string) => {
