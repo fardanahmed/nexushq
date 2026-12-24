@@ -1383,6 +1383,9 @@ input[type='radio'] {
   border-radius: 0.625rem;
   text-align: left;
 }
+.row-btn > :first-child {
+  white-space: nowrap;
+}
 .row-btn:hover {
   background: var(--mist);
 }
@@ -1511,6 +1514,8 @@ input[type='radio'] {
   position: absolute;
   inset-inline: 3px;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 0.25rem 0.5rem;
   background: var(--leaf);
   border: 0;
@@ -1522,6 +1527,8 @@ input[type='radio'] {
 }
 .cal-item b {
   display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: inherit;
 }
 .cal-item.held {
