@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, messageOf, session, wake } from '../lib/api';
+import { host } from '../lib/site';
 import KeepCode from './KeepCode';
 
 const words = {
@@ -95,7 +96,7 @@ export default function Gate({ page }: { page: keyof typeof words }) {
     );
 
   return (
-    <div className="gate">
+    <div className="gate spots">
       <form
         ref={form}
         className="gate-form stack"
@@ -223,7 +224,7 @@ export default function Gate({ page }: { page: keyof typeof words }) {
       <aside className="gate-side" aria-hidden="true">
         <div className="sheet">
           <p className="address">
-            nexushq.tech/book/{fresh ? address : 'your-name'}
+            {host()}/book/{fresh ? address : 'your-name'}
           </p>
           <div className="who">
             <span className="face">

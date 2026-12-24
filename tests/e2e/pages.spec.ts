@@ -41,10 +41,10 @@ test('every public page has its own title, description and address', async ({
     );
     expect(description.length, `${path} description`).toBeLessThanOrEqual(165);
     expect(pick(/rel="canonical" href="(.*?)"/)).toBe(
-      `https://www.nexushq.tech${path}`
+      `https://till-paid.vercel.app${path}`
     );
     expect(pick(/property="og:image" content="(.*?)"/)).toBe(
-      'https://www.nexushq.tech/og.png'
+      'https://till-paid.vercel.app/og.png'
     );
     expect(html.match(/<h1/g)?.length, `${path} h1`).toBe(1);
     // The domain has no mailbox: whoever writes there gets no answer.
@@ -107,6 +107,25 @@ test('every screen of the app is accessible and fits every screen', async ({
       'page'
     );
     await fits(page, tab);
+  }
+});
+
+test('there is room to type the page address on every phone', async ({
+  page,
+}) => {
+  await page.goto('/login/');
+  await page.waitForLoadState('networkidle');
+  await page.getByLabel('Email').fill('demo@example.com');
+  await page.getByLabel('Password', { exact: true }).fill('demo-only-password');
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page.getByText('Payments to check')).toBeVisible();
+  await page.goto('/app/#settings');
+  for (const width of [320, 390, 480, 768]) {
+    await page.setViewportSize({ width, height: 844 });
+    const { width: room } = (await page
+      .getByLabel('Page address')
+      .boundingBox())!;
+    expect(room, `at ${width}`).toBeGreaterThan(200);
   }
 });
 

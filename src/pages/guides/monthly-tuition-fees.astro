@@ -1,7 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 const title = 'How to keep track of monthly tuition fees';
-const schema = { '@context': 'https://schema.org', '@type': 'Article', headline: title, datePublished: '2026-12-24', author: { '@type': 'Person', name: 'Fardan Ahmed Khan', url: 'https://fardanahmed.github.io/' }, publisher: { '@type': 'Organization', name: 'NexusHQ' }, mainEntityOfPage: Astro.url.href };
+const schema = { '@context': 'https://schema.org', '@type': 'Article', headline: title, datePublished: '2026-12-24', author: { '@type': 'Person', name: 'Fardan Ahmed Khan', url: 'https://fardanahmed.github.io/' }, publisher: { '@type': 'Organization', name: 'Till Paid' }, mainEntityOfPage: Astro.url.href };
 const months = ['Oct', 'Nov', 'Dec'];
 const rows: [string, string, string, string[]][] = [
   ['Bilal, class 9', '12,000', '5th', ['4 Oct', '5 Nov', 'not paid']],
@@ -41,8 +41,8 @@ const rows: [string, string, string, string[]][] = [
     <h2>Give a receipt when it is paid</h2>
     <p>A parent who gets a receipt every month does not have to ask later what was paid. <a href="/tuition-fee-receipt/">Make one here</a> and send it on WhatsApp. It takes no account.</p>
 
-    <h2>Or let NexusHQ keep the list</h2>
-    <p>Add a student with their fee and due day. Your home screen shows who has not paid, and "Remind" opens WhatsApp with the message already written. When the money is there, press "Payment received" and send the receipt. It is free while NexusHQ is in beta.</p>
+    <h2>Or let Till Paid keep the list</h2>
+    <p>Add a student with their fee and due day. Your home screen shows who has not paid, and "Remind" opens WhatsApp with the message already written. When the money is there, press "Payment received" and send the receipt. It is free while Till Paid is in beta.</p>
     <p><a class="btn" href="/signup/">Create your free page</a></p>
   </article>
 </Layout>

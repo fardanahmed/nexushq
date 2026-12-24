@@ -43,10 +43,10 @@ const here = (href: string) => (Astro.url.pathname === href ? 'page' : undefined
     <link rel="preload" href={display} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={text} as="font" type="font/woff2" crossorigin />
     {(bare || !chrome) && API && <link rel="preconnect" href={API} crossorigin />}
-    <meta name="theme-color" content="#1f5eff" />
+    <meta name="theme-color" content="#ffffff" />
     {app && <><link rel="manifest" href="/manifest.webmanifest" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /></>}
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="NexusHQ" />
+    <meta property="og:site_name" content="Till Paid" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
@@ -61,14 +61,14 @@ const here = (href: string) => (Astro.url.pathname === href ? 'page' : undefined
     {chrome && (
       <header class="top">
         <div class="wrap">
-          <a class="brand" href="/"><Logo />NexusHQ</a>
+          <a class="brand" href="/"><Logo />Till Paid</a>
           {!bare && (
             <>
               <nav aria-label="Main">
                 {links.map((l) => <a href={l.href} aria-current={here(l.href)}>{l.label}</a>)}
               </nav>
               <a class="login" href="/login/">Log in</a>
-              <a class="btn" href="/signup/">Sign up</a>
+              <a class="btn line" href="/signup/">Sign up</a>
               <details class="menu">
                 <summary aria-label="Menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></summary>
                 <ul>
@@ -82,13 +82,13 @@ const here = (href: string) => (Astro.url.pathname === href ? 'page' : undefined
         </div>
       </header>
     )}
-    <noscript><p class="note">The forms and buttons on NexusHQ need JavaScript. Please switch it on in your browser.</p></noscript>
+    <noscript><p class="note">The forms and buttons on Till Paid need JavaScript. Please switch it on in your browser.</p></noscript>
     <main id="main"><slot /></main>
     {chrome && !bare && (
       <footer class="foot">
         <div class="wrap">
           <div>
-            <p class="brand"><Logo />NexusHQ</p>
+            <p class="brand"><Logo />Till Paid</p>
             <p class="mt-3 max-w-sm">A booking page for tutors and coaches who are paid by bank transfer, JazzCash or Easypaisa.</p>
           </div>
           <ul>
@@ -98,7 +98,7 @@ const here = (href: string) => (Astro.url.pathname === href ? 'page' : undefined
             <li><a href="/tuition-fee-receipt/">Fee receipt maker</a></li>
             <li><a href="/guides/whatsapp-messages-for-tutors/">WhatsApp messages to copy</a></li>
             <li><a href="/booking-page-without-stripe/">Bookings without Stripe</a></li>
-            <li><a href="/calendly-alternative/">NexusHQ or Calendly</a></li>
+            <li><a href="/calendly-alternative/">Till Paid or Calendly</a></li>
           </ul>
           <ul>
             <li><a href="/try/">Try the demo</a></li>

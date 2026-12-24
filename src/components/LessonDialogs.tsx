@@ -328,7 +328,7 @@ export function Lesson({
             The time opens for others.{' '}
             {b.price > 0 &&
               b.status !== 'held' &&
-              `NexusHQ does not send money back. ${b.client.name} stays on your Home page until you have settled it.`}
+              `Till Paid does not send money back. ${b.client.name} stays on your Home page until you have settled it.`}
           </p>
           <div className="actions">
             <button

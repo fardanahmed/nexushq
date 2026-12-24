@@ -10,7 +10,7 @@ const words: Record<Push, string> = {
   blocked:
     'Notifications are blocked for this site. Allow them in the site settings of your browser, then open this page again.',
   install:
-    'On an iPhone or iPad: tap Share, then "Add to Home Screen". Open NexusHQ from there, log in and turn notifications on.',
+    'On an iPhone or iPad: tap Share, then "Add to Home Screen". Open Till Paid from there, log in and turn notifications on.',
   none: 'This browser cannot show notifications. Chrome on a phone or a computer can.',
 };
 

@@ -1,16 +1,16 @@
-# NexusHQ
+# Till Paid
 
-[![CI](https://github.com/fardanahmed/nexushq/actions/workflows/ci.yml/badge.svg)](https://github.com/fardanahmed/nexushq/actions/workflows/ci.yml)
+[![CI](https://github.com/fardanahmed/till-paid/actions/workflows/ci.yml/badge.svg)](https://github.com/fardanahmed/till-paid/actions/workflows/ci.yml)
 
 Booking pages for tutors and coaches who are paid by bank transfer, JazzCash or Easypaisa.
 
-**[Look around in a test account](https://www.nexushq.tech/try/)** (no name, no email, deleted after a day)
+**[Look around in a test account](https://till-paid.vercel.app/try/)** (no name, no email, deleted after a day)
 
 ![The tutor's first screen: a payment to check with its transaction ID, two monthly fees to collect, and what was paid this month](.github/home.png)
 
-A booking tool that expects a card payment doesn't fit a tutor who is paid by bank transfer. Here the student picks a time, pays the tutor directly and types in the transaction ID. The time is held until the tutor says the money is there. NexusHQ never touches the money.
+A booking tool that expects a card payment doesn't fit a tutor who is paid by bank transfer. Here the student picks a time, pays the tutor directly and types in the transaction ID. The time is held until the tutor says the money is there. Till Paid never touches the money.
 
-It has been online since December 2026. No tutor uses it yet.
+It has been online since December 2026, in its first days under the name NexusHQ. No tutor uses it yet.
 
 ## What works
 
@@ -30,11 +30,11 @@ Not built yet: email, and reading the tutor's own calendar. A forgotten password
 
 ## How it is checked
 
-- 50 browser tests go through sign-up, booking, payment and every screen of the app, on wide and narrow screens and with letters at 200 %, with an accessibility scan. 19 unit tests cover fees, dates, messages, receipts and the download.
+- 51 browser tests go through sign-up, booking, payment and every screen of the app, on wide and narrow screens and with letters at 200 %, with an accessibility scan. 21 unit tests cover fees, dates, messages, receipts, the download, and whether every text can be read on the coloured ground.
 - Only the site's own scripts may run in the browser. A daily check on the live site plants another one and expects it to be refused.
 - One test holds the page's script back, like a slow phone does, and checks that an early tap still counts.
 - Once a day a check on the live site opens a test account, books a lesson and confirms the payment.
-- Double booking is stopped by the database. That part is in the [API](https://github.com/fardanahmed/nexushq-backend), and I wrote about it in [Six people, one slot](https://fardanahmed.github.io/writing/six-people-one-slot/).
+- Double booking is stopped by the database. That part is in the [API](https://github.com/fardanahmed/till-paid-api), and I wrote about it in [Six people, one slot](https://fardanahmed.github.io/writing/six-people-one-slot/).
 
 ## Built with
 
@@ -45,10 +45,10 @@ Astro 7, React 19 for the parts that react, Tailwind CSS 4 and TypeScript. Publi
 Put both repositories next to each other, then:
 
 ```bash
-# in nexushq-backend: the API with a throwaway database and a demo tutor
+# in till-paid-api: the API with a throwaway database and a demo tutor
 pnpm install && pnpm dev:memory
 
-# in nexushq
+# in till-paid
 pnpm install
 cp .env.example .env.local
 pnpm dev
@@ -61,7 +61,7 @@ Open `http://localhost:4321/book/demo-tutor/` to book. The demo tutor's sign-in 
 | `pnpm typecheck` | Types, also in the Astro files |
 | `pnpm lint`, `pnpm format:check` | Style |
 | `pnpm test` | Unit tests |
-| `pnpm test:e2e` | Browser tests. It starts both apps. Set `NEXUSHQ_API_PORT` to use another port than 5000, `NEXUSHQ_BACKEND_DIR` if the API is not in `../nexushq-backend`, and `PLAYWRIGHT_CHANNEL=chrome` to use the Chrome you have. |
+| `pnpm test:e2e` | Browser tests. It starts both apps. Set `API_PORT` to use another port than 5000, `API_DIR` if the API is not in `../till-paid-api`, and `PLAYWRIGHT_CHANNEL=chrome` to use the Chrome you have. |
 | `pnpm build` | Production build |
 
 The pre-commit hook runs the style and type checks and the browser tests.

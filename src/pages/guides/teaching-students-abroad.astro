@@ -3,7 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import { changes, inKarachi, places } from '../../lib/abroad';
 import { day, moment, time } from '../../lib/format';
 const title = 'Teaching students abroad from Pakistan';
-const schema = { '@context': 'https://schema.org', '@type': 'Article', headline: title, datePublished: '2026-12-24', author: { '@type': 'Person', name: 'Fardan Ahmed Khan', url: 'https://fardanahmed.github.io/' }, publisher: { '@type': 'Organization', name: 'NexusHQ' }, mainEntityOfPage: Astro.url.href };
+const schema = { '@context': 'https://schema.org', '@type': 'Article', headline: title, datePublished: '2026-12-24', author: { '@type': 'Person', name: 'Fardan Ahmed Khan', url: 'https://fardanahmed.github.io/' }, publisher: { '@type': 'Organization', name: 'Till Paid' }, mainEntityOfPage: Astro.url.href };
 // From November on, the next year is the one to plan for.
 const year = new Date(Date.now() + 61 * 86_400_000).getUTCFullYear();
 const months = [`${year}-01-15`, `${year}-07-15`];
@@ -70,7 +70,7 @@ const pad = (h: number) => `${String(h).padStart(2, '0')}:00`;
       <li>A parent abroad cannot open JazzCash or Easypaisa. They can send to your bank account, or into your wallet with a transfer service such as <a href="https://www.remitly.com/gb/en/providers-pakistan/send-money-to-jazzcash">Remitly</a> or <a href="https://www.westernunion.com/gb/en/providers/easypaisa.html">Western Union</a>. Ask which one they use.</li>
     </ul>
 
-    <h2>How NexusHQ helps</h2>
+    <h2>How Till Paid helps</h2>
     <p>Students see every time on their own clock. A weekly lesson can follow the clock in London or New York, on one day or on several days a week. A monthly student can pay in pounds or dollars next to your students at home, and the receipt shows the same currency.</p>
     <p><a class="btn" href="/try/">Look around first</a></p>
   </article>

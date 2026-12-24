@@ -22,3 +22,20 @@ test(
     }
   }
 );
+
+test(
+  'nothing in the build has the old name, only the About page tells of it',
+  { skip: !existsSync('dist/client') },
+  () => {
+    const found = globSync(
+      'dist/**/*.{html,js,mjs,css,svg,txt,xml,webmanifest}'
+    )
+      .filter((file) =>
+        /NexusHQ|nexushq\.tech|fardanahmed\/nexushq/.test(
+          readFileSync(file, 'utf8')
+        )
+      )
+      .map((file) => file.replaceAll('\\', '/'));
+    assert.deepEqual(found, ['dist/client/about/index.html']);
+  }
+);

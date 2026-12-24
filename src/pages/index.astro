@@ -41,9 +41,9 @@ const icons = {
 const schema = {
   '@context': 'https://schema.org',
   '@graph': [
-    { '@type': 'WebSite', name: 'NexusHQ', url: Astro.site!.href },
+    { '@type': 'WebSite', name: 'Till Paid', url: Astro.site!.href },
     {
-      '@type': 'SoftwareApplication', name: 'NexusHQ', applicationCategory: 'BusinessApplication', operatingSystem: 'Web', url: Astro.site!.href,
+      '@type': 'SoftwareApplication', name: 'Till Paid', applicationCategory: 'BusinessApplication', operatingSystem: 'Web', url: Astro.site!.href,
       description: 'A booking page for tutors and coaches who are paid by bank transfer, JazzCash or Easypaisa.',
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     },
@@ -53,18 +53,18 @@ const schema = {
 ---
 
 <Layout
-  title="Booking page for tutors paid by bank transfer | NexusHQ"
+  title="Booking page for tutors paid by bank transfer | Till Paid"
   description="Students pick a time and pay you by JazzCash, Easypaisa or bank transfer. The time is held until you confirm the money arrived. No Stripe and no fees."
   schema={schema}
 >
-  <section class="hero">
+  <section class="hero spots">
     <div class="wrap">
       <div>
         <h1>Get paid before you teach.</h1>
-        <p class="lede">NexusHQ is a booking page for tutors and coaches. Students pick a time and pay your JazzCash, Easypaisa or bank account. You confirm when the money is there.</p>
+        <p class="lede">Till Paid is a booking page for tutors and coaches. Students pick a time and pay your JazzCash, Easypaisa or bank account. You confirm when the money is there.</p>
         <div class="starts">
-          <a class="btn sun large" href="/signup/">Create your free page</a>
-          <TryIt class="btn large ghost" />
+          <a class="btn large" href="/signup/">Create your free page</a>
+          <TryIt class="btn large line" />
         </div>
         <p class="free">Free for now. No card needed.</p>
       </div>
@@ -77,7 +77,7 @@ const schema = {
       <div>
         <h2>You shouldn't need seven messages to book one lesson</h2>
         <p>Asking what is free, sending your number, waiting for a screenshot, checking the app. Then the same again with the next student.</p>
-        <p style="margin-top:1rem">With NexusHQ you send one link. The rest happens on the page.</p>
+        <p style="margin-top:1rem">With Till Paid you send one link. The rest happens on the page.</p>
       </div>
       <ul class="chat" aria-label="An example chat between a tutor and a student">
         {chat.map(([text, me]) => <li class={me ? 'me' : undefined}>{text}</li>)}
@@ -129,7 +129,7 @@ const schema = {
       <h2>Your lessons, students and money in one place</h2>
       <p>Open it on your phone between lessons. Payments to check are always at the top.</p>
       <div style="margin-top:2.5rem">
-        <Image class="shot shot-wide" src={wide} alt="The NexusHQ home screen for a tutor: a payment to check, monthly fees to collect, money received and the next lessons" widths={[720, 1184, 2368]} sizes="(min-width: 78rem) 74rem, 90vw" />
+        <Image class="shot shot-wide" src={wide} alt="The Till Paid home screen for a tutor: a payment to check, monthly fees to collect, money received and the next lessons" widths={[720, 1184, 2368]} sizes="(min-width: 78rem) 74rem, 90vw" />
         <Image class="shot shot-phone" src={phone} alt="The home screen on a phone, right after the tutor pressed Payment received. A green bar says PKR 2,500 received, with a button to send a receipt and a link to undo." widths={[320, 640]} sizes="20rem" />
       </div>
       <ul class="points">
@@ -138,7 +138,7 @@ const schema = {
     </div>
   </section>
 
-  <section class="band deep">
+  <section class="band mint">
     <div class="wrap split">
       <div>
         <h2>We never touch your money</h2>
@@ -163,11 +163,11 @@ const schema = {
     </div>
   </section>
 
-  <section class="band blue">
+  <section class="band spots">
     <div class="wrap">
       <h2>Your page can be ready today</h2>
       <p class="lede" style="margin-bottom:1.75rem">Add your lessons, your hours and your payment details. Then send the link to your students.</p>
-      <a class="btn sun large" href="/signup/">Create your free page</a>
+      <a class="btn large" href="/signup/">Create your free page</a>
       <p style="margin-top:1.75rem">Built in Lahore by <a href="/about/">Fardan Ahmed Khan</a>.</p>
     </div>
   </section>
