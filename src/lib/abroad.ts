@@ -1,15 +1,15 @@
 import { clock24, dateKey, moment, time } from './format.ts';
 
-// Where students of teachers in Pakistan often live. In the last two the clocks never change.
+// Where students of teachers in Pakistan often live. In the first two the clocks never change.
 export const places = [
+  ['Riyadh', 'Asia/Riyadh'],
+  ['Dubai', 'Asia/Dubai'],
   ['London, UK', 'Europe/London'],
   ['Berlin, Paris, Oslo', 'Europe/Berlin'],
   ['New York, Toronto', 'America/New_York'],
   ['Chicago, Houston', 'America/Chicago'],
   ['Los Angeles, Seattle', 'America/Los_Angeles'],
   ['Sydney, Melbourne', 'Australia/Sydney'],
-  ['Dubai', 'Asia/Dubai'],
-  ['Riyadh', 'Asia/Riyadh'],
 ] as const;
 
 // What a clock in Karachi shows when it is this date and time at the student's place.

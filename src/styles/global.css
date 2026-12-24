@@ -1230,12 +1230,14 @@ input[type='radio'] {
 }
 @media (min-width: 44rem) {
   .lesson {
-    grid-template-columns: 2fr 1fr 1fr auto;
+    grid-template-columns: minmax(0, 1fr) 8.5rem 8rem auto;
     align-items: end;
   }
   .lesson > :first-child,
   .lesson > .link {
     grid-column: auto;
+  }
+  .lesson > .link {
     width: auto;
   }
 }
@@ -1437,16 +1439,30 @@ input[type='radio'] {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-.two {
+.home {
   display: grid;
   gap: 1.5rem;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
 }
 @media (min-width: 70rem) {
-  .two {
+  .home {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
+  /* On a phone the next lesson comes before the sums. */
+  .home > .tiles {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+}
+.day > h3 {
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--body);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 .check {
   display: grid;
@@ -1503,11 +1519,68 @@ input[type='radio'] {
 }
 @media (max-width: 30rem) {
   .row-btn {
-    grid-template-columns: 5.5rem minmax(0, 1fr);
+    grid-template-columns: 4.75rem minmax(0, 1fr) auto;
+    gap: 0.25rem 0.75rem;
+    padding-inline: 0;
   }
-  .row-btn .pill {
-    grid-column: 2;
+}
+/* A student in a list. The whole row is the button. */
+.person {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 0.875rem;
+  width: 100%;
+  padding: 0.75rem 0;
+  background: none;
+  border: 0;
+  border-radius: 0.625rem;
+  cursor: pointer;
+  list-style: none;
+  text-align: left;
+}
+.person::-webkit-details-marker {
+  display: none;
+}
+.person:hover .big {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.person .face {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.875rem;
+  font-size: 1.125rem;
+}
+.person + .actions,
+.student .actions {
+  padding: 0 0 0.875rem 3.625rem;
+}
+.student > .rows {
+  padding-left: 3.625rem;
+}
+.student .row-btn {
+  grid-template-columns: 5.75rem minmax(0, 1fr) auto;
+}
+@media (max-width: 30rem) {
+  .person + .actions,
+  .student .actions,
+  .student > .rows {
+    padding-left: 0;
   }
+}
+.link.stop {
+  color: var(--red);
+}
+.last {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+.narrow {
+  max-width: 46rem;
+}
+summary.tall {
+  padding-block: 0.625rem;
 }
 .bars {
   position: relative;
@@ -1587,22 +1660,47 @@ input[type='radio'] {
   height: 0.375rem;
   border-radius: 50%;
 }
-.cal-day i.has {
+.cal-day i.sent {
   background: var(--coral);
+}
+.cal-day i.held {
+  background: var(--sun);
+}
+.cal-day i.confirmed {
+  background: var(--leaf);
+}
+.cal-day[aria-pressed='true'] i.confirmed {
+  background: #5fd6a8;
+}
+.cal-empty {
+  padding-block: 0.75rem 0.25rem;
+}
+.cal-empty p {
+  margin-top: 0.5rem;
+}
+.weeks {
+  flex: none;
+}
+@media (min-width: 48rem) {
+  .weeks {
+    margin-left: auto;
+  }
+  .cal-empty {
+    display: none;
+  }
 }
 .cal {
   --row: 3.5rem;
   display: grid;
   grid-template-columns: 3rem minmax(0, 1fr);
   overflow: hidden;
+  /* Room for the first hour's label, which sits on its line. */
+  padding-top: 0.625rem;
 }
 .cal-hours li {
   height: var(--row);
   font-size: 0.8125rem;
   transform: translateY(-0.6em);
-}
-.cal-hours li:first-child {
-  visibility: hidden;
 }
 .cal-col {
   position: relative;
@@ -1615,6 +1713,9 @@ input[type='radio'] {
   background: #fff;
   border: 0;
   border-bottom: 1px solid var(--line);
+}
+.cal-col.now > button.slot:not(.shut) {
+  background: #f0f5ff;
 }
 .cal-col > button.slot.shut {
   background: var(--mist);
@@ -1652,7 +1753,8 @@ input[type='radio'] {
   color: var(--ink);
 }
 @media (max-width: 47.99rem) {
-  .cal-col:not(.chosen) {
+  .cal-col:not(.chosen),
+  .cal.free {
     display: none;
   }
 }
@@ -1715,24 +1817,6 @@ dialog.sheet-dialog {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.875rem;
 }
-.student summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 1rem;
-  list-style: none;
-}
-.student summary::-webkit-details-marker {
-  display: none;
-}
-.student summary .who {
-  flex: 1 1 12rem;
-}
-.student .face {
-  width: 2.75rem;
-  height: 2.75rem;
-  font-size: 1.125rem;
-}
 .save-bar {
   position: sticky;
   bottom: 5rem;
@@ -1770,9 +1854,51 @@ dialog.sheet-dialog {
 .toast:empty {
   display: none;
 }
+/* Money that came in gets more room than a note about a saved change. */
+.toast.money {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem 0.875rem;
+  width: min(100% - 2rem, 27rem);
+  padding: 1rem 1.125rem;
+  background: var(--leaf);
+  font-weight: 500;
+}
+.toast.money .icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0.5rem;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--leaf);
+  stroke-width: 3;
+  stroke-dasharray: 24;
+  animation: tick 0.45s 0.1s ease-out backwards;
+}
+.toast.money .big {
+  color: #fff;
+}
+.toast.money .actions {
+  grid-column: 1 / -1;
+  gap: 0.25rem 1.25rem;
+}
+.toast.money .btn {
+  background: #fff;
+  color: var(--ink);
+}
+.toast.money .link {
+  color: #fff;
+}
+@keyframes tick {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
 @media (min-width: 58rem) {
   .toast {
-    bottom: 1.5rem;
+    inset: auto 1.5rem 1.5rem auto;
+    margin-inline: 0;
   }
 }
 

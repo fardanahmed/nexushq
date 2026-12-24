@@ -46,9 +46,9 @@ test('months cross the year and carry the year when it is another one', () => {
 
 test('the months to tick run from the start, or a year back, to next month', () => {
   assert.deepEqual(tickable(student(), '2026-12-24'), [
-    '2027-01',
     '2026-12',
     '2026-11',
+    '2027-01',
   ]);
   assert.equal(
     tickable(student({ since: '2020-01' }), '2026-12-24').length,

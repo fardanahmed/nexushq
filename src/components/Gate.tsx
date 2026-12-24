@@ -137,6 +137,9 @@ export default function Gate({ page }: { page: keyof typeof words }) {
         {forgot && (
           <label>
             Recovery code
+            <small>
+              16 letters and numbers. Capitals and dashes do not matter.
+            </small>
             <input
               name="code"
               autoComplete="off"
@@ -198,7 +201,8 @@ export default function Gate({ page }: { page: keyof typeof words }) {
           <p className="quiet">
             {forgot ? (
               <>
-                No code? <a href="/contact/">Write to us</a>.
+                No code? <a href="/contact/">Write to us</a> with the email you
+                signed up with.
               </>
             ) : (
               <a href="/forgot/">Forgot your password?</a>

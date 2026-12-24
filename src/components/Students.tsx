@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import type { CoachBooking } from '../lib/api';
-import { dateKey, shortDay, statusText, time, whatsapp } from '../lib/format';
+import { dateKey, shortDay, statusShort, time, whatsapp } from '../lib/format';
 import type { Actions, Data } from './App';
 import { save, sheet } from '../lib/sheet';
 import { Monthly } from './Fees';
+import Person from './Person';
 import { total } from './Today';
 
 export default function Students({
@@ -50,82 +51,97 @@ export default function Students({
         )}
       </div>
       <Monthly profile={profile} monthly={monthly} change={change} />
-      <h2>Lessons by student</h2>
-      {!people.size && (
-        <p className="card">
-          Your students appear here after their first booking.
-        </p>
-      )}
-      {people.size > 5 && (
-        <label>
-          Find a student
-          <input
-            type="search"
-            value={find}
-            onChange={(e) => setFind(e.target.value)}
-          />
-        </label>
-      )}
-      {!!people.size && !shown.length && <p>No student with that name.</p>}
-      <div className="stack" style={{ gap: '0.75rem' }}>
-        {shown.map(([key, items]) => {
-          const { name, email, phone } = items[0].client;
-          const paid = items.filter((b) => b.status === 'confirmed');
-          return (
-            <details key={key} className="card student">
-              <summary>
-                <span className="who">
-                  <span className="face" aria-hidden="true">
-                    {name[0].toUpperCase()}
-                  </span>
-                  <span>
-                    <b className="big">{name}</b>
-                    <br />
-                    {paid.length === 1
-                      ? '1 confirmed lesson'
-                      : `${paid.length} confirmed lessons`}
-                  </span>
-                </span>
-                <b>{total(paid, profile.currency)} paid</b>
-              </summary>
-              <div className="actions">
-                {phone && (
-                  <a className="btn line" href={whatsapp(`Hi ${name},`, phone)}>
-                    WhatsApp
-                  </a>
-                )}
-                {email && <a href={`mailto:${email}`}>{email}</a>}
-              </div>
-              <ul className="rows">
-                {items.map((b) => (
-                  <li key={b._id}>
-                    <button
-                      className="row-btn"
-                      type="button"
-                      onClick={() => open(b._id)}
-                    >
-                      <span>
-                        <b>{shortDay(b.start, tz)}</b>
-                        <br />
-                        {time(b.start, tz)}
-                      </span>
-                      <span>
-                        {b.title}
-                        {b.note && (
-                          <span className="hint line-clamp-2">{b.note}</span>
-                        )}
-                      </span>
-                      <span className={`pill ${b.status}`}>
-                        {statusText[b.status]}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          );
-        })}
-      </div>
+      <section className="card">
+        <h2>Lessons by student</h2>
+        {!people.size && (
+          <p>Your students appear here after their first booking.</p>
+        )}
+        {people.size > 5 && (
+          <label>
+            Find a student
+            <input
+              type="search"
+              value={find}
+              onChange={(e) => setFind(e.target.value)}
+            />
+          </label>
+        )}
+        {!!people.size && !shown.length && <p>No student with that name.</p>}
+        <ul className="rows">
+          {shown.map(([key, items]) => {
+            const { name, email, phone } = items[0].client;
+            const paid = items.filter((b) => b.status === 'confirmed');
+            const first = items
+              .filter((b) => b.status === 'held' || b.status === 'sent')
+              .sort((a, b) => a.start.localeCompare(b.start))[0];
+            const asks = items.some((b) => b.status === 'sent')
+              ? 'sent'
+              : first && 'held';
+            const sum = paid.some((b) => b.price)
+              ? `, ${total(paid, profile.currency)} paid`
+              : '';
+            return (
+              <li key={key}>
+                <details className="student">
+                  <summary className="person">
+                    <Person
+                      name={name}
+                      line={
+                        paid.length
+                          ? `${paid.length === 1 ? '1 lesson' : `${paid.length} lessons`}${sum}`
+                          : first
+                            ? `First lesson on ${shortDay(first.start, tz)}`
+                            : 'No lessons yet'
+                      }
+                      word={asks && statusShort[asks]}
+                      tone={asks}
+                    />
+                  </summary>
+                  <div className="actions">
+                    {phone && (
+                      <a
+                        className="btn line"
+                        href={whatsapp(`Hi ${name},`, phone)}
+                      >
+                        WhatsApp
+                      </a>
+                    )}
+                    {email && <a href={`mailto:${email}`}>{email}</a>}
+                  </div>
+                  <ul className="rows">
+                    {items.map((b) => (
+                      <li key={b._id}>
+                        <button
+                          className="row-btn"
+                          type="button"
+                          onClick={() => open(b._id)}
+                        >
+                          <span>
+                            <b>{shortDay(b.start, tz)}</b>
+                            <br />
+                            {time(b.start, tz)}
+                          </span>
+                          <span>
+                            {b.title}
+                            {b.note && (
+                              <span className="hint line-clamp-2">
+                                {b.note}
+                              </span>
+                            )}
+                          </span>
+                          <span className={`pill ${b.status}`}>
+                            {statusShort[b.status]}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     </>
   );
 }

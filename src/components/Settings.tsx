@@ -42,7 +42,7 @@ export default function Settings({ profile, saved, say, out }: Props) {
   return (
     <>
       <h1>Settings</h1>
-      <form className="stack" onSubmit={save}>
+      <form className="stack narrow" onSubmit={save}>
         <section className="card">
           <h2>Your page</h2>
           <label>
@@ -220,7 +220,7 @@ function Account({ profile, saved, say, out }: Props) {
   }
 
   return (
-    <section className="card">
+    <section className="card narrow">
       <h2>Account</h2>
       <p>{profile.email}</p>
       {!profile.hasRecovery && part === '' && (

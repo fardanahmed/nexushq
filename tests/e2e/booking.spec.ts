@@ -156,6 +156,7 @@ test('the tutor adds a weekly lesson, moves one and takes a day off', async ({
   page,
   browser,
 }) => {
+  test.slow(); // The longest walk: 12 s alone, over 30 s on a busy computer.
   const { address } = await makeCoach(page);
   await page.getByRole('link', { name: 'Calendar' }).click();
   await page.getByRole('button', { name: 'The week after' }).click();
@@ -164,7 +165,7 @@ test('the tutor adds a weekly lesson, moves one and takes a day off', async ({
   await page.getByLabel('Time', { exact: true }).fill('17:00');
   await page.getByLabel('Repeat').selectOption('3');
   await page.getByLabel('Already paid').check();
-  await page.getByRole('button', { name: 'Add the lesson' }).click();
+  await page.getByRole('button', { name: 'Add 3 lessons' }).click();
   const lesson = page.getByRole('button', { name: /^Hira, Physics/ });
   await expect(lesson).toHaveAccessibleName(/5:00 pm, Confirmed/);
 
@@ -188,7 +189,7 @@ test('the tutor adds a weekly lesson, moves one and takes a day off', async ({
   await page.getByLabel('Student', { exact: true }).fill('Omar');
   await page.getByLabel('Time', { exact: true }).fill('17:00');
   await page.getByLabel('Repeat').selectOption('4');
-  await page.getByRole('button', { name: 'Add the lesson' }).click();
+  await page.getByRole('button', { name: 'Add 4 lessons' }).click();
   const some = page.getByRole('dialog', { name: 'Some weeks were not free' });
   await expect(some.getByRole('listitem')).toHaveCount(2);
   await expect(some.getByRole('listitem').first()).toContainText('5:00 pm');
@@ -298,6 +299,17 @@ test('a tutor collects a monthly fee and adds a lesson it covers', async ({
   );
   await due.getByRole('button', { name: /received/ }).click();
   await expect(due.getByText(/PKR\s12,000 for/)).toBeVisible();
+  // The bar has the receipt for the right month, and a way back.
+  const bar = page.getByRole('status').filter({ hasText: 'PKR' });
+  await expect(bar).toContainText('Bilal Ahmed has paid for');
+  expect(
+    await bar.getByRole('link', { name: 'Send a receipt' }).getAttribute('href')
+  ).toContain('wa.me/923001234567?text=Received%20PKR%2012%2C000%20from');
+  await bar.getByRole('button', { name: 'Undo' }).click();
+  await expect(due.getByText(/PKR\s24,000 for/)).toBeVisible();
+  await expect(page.getByText('Not paid after all')).toBeVisible();
+  await due.getByRole('button', { name: /received/ }).click();
+  await expect(due.getByText(/PKR\s12,000 for/)).toBeVisible();
   await due.getByRole('button', { name: /received/ }).click();
   await expect(due).toHaveCount(0);
   await expect(
@@ -315,7 +327,9 @@ test('a tutor collects a monthly fee and adds a lesson it covers', async ({
 
   // A wrong tick can be undone, and a student can be taken off the list.
   await page.goto('/app/#students');
-  await page.getByRole('button', { name: 'Receipt for Bilal Ahmed' }).click();
+  const row = page.locator('button.person', { hasText: 'Bilal Ahmed' });
+  await row.click();
+  await page.getByRole('button', { name: 'Make a receipt' }).click();
   // On a phone the sheet stands on the bottom edge.
   await page.setViewportSize({ width: 390, height: 844 });
   await expect
@@ -337,15 +351,13 @@ test('a tutor collects a monthly fee and adds a lesson it covers', async ({
     'wa.me/923001234567?text=Received%20PKR%2012%2C000%20from%20Bilal%20Ahmed%20for%20'
   );
   await page.getByRole('button', { name: 'Close' }).click();
-  await page.getByRole('button', { name: 'Edit Bilal Ahmed' }).click();
+  await row.click();
   await page.getByRole('checkbox', { checked: true }).first().uncheck();
   await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(1);
   await page.getByRole('button', { name: 'Stop the monthly fee' }).click();
   await page.getByRole('button', { name: 'Stop the fee' }).click();
   await expect(page.getByText('Bilal Ahmed is off the list')).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: 'Edit Bilal Ahmed' })
-  ).toHaveCount(0);
+  await expect(row).toHaveCount(0);
 });
 
 test('a visitor opens a test account, checks a payment and books a time', async ({
@@ -485,7 +497,7 @@ test('the messages for tutors carry the name and the fee', async ({
     page.getByRole('button', { name: `Copied ${late}` })
   ).toBeVisible();
   const text =
-    'Assalam o alaikum. Hira ki March ki fee (PKR 9,000) abhi tak nahi mili. Agar bhej di hai to transaction ID bata dein.';
+    'Assalam o alaikum. Hira ki March ki fee (PKR 9,000) abhi tak nahi mili. Agar bhej di hai to transaction ID bhej dein.';
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(text);
   const link = new URL(
     (await page
@@ -555,7 +567,7 @@ test('a student in London keeps the hour and pays in pounds', async ({
   await page.getByLabel('Time', { exact: true }).fill('12:00');
   await page.getByLabel('Repeat').selectOption('4');
   await page.getByLabel(/When clocks change/).selectOption('Europe/London');
-  await page.getByRole('button', { name: 'Add the lesson' }).click();
+  await page.getByRole('button', { name: 'Add 4 lessons' }).click();
   await expect(page.getByText('Amelia is on your calendar')).toBeVisible();
 
   await page.getByRole('link', { name: 'Students' }).click();
@@ -635,4 +647,25 @@ test('a student books with only a WhatsApp number', async ({
   await expect(
     page.getByRole('dialog').getByRole('link', { name: /WhatsApp/ })
   ).toHaveAttribute('href', /wa\.me\/923001234567/);
+});
+
+test('on a phone an empty day says so and leads to the next lesson', async ({
+  page,
+}) => {
+  await makeCoach(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const soon = new Date(Date.now() + 9 * 86_400_000).toISOString().slice(0, 10);
+  await page.goto('/app/#calendar');
+  await page.getByRole('button', { name: 'Add a lesson', exact: true }).click();
+  await page.getByLabel('Student', { exact: true }).fill('Noor');
+  await page.getByLabel('Date', { exact: true }).fill(soon);
+  await page.getByRole('button', { name: 'Add the lesson' }).click();
+  await expect(page.getByText('Noor is on your calendar')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: /^No lessons on/ })
+  ).toBeVisible();
+  await expect(page.locator('.cal')).toBeHidden();
+  await page.locator('.cal-empty').getByRole('button').click();
+  await expect(page.getByRole('button', { name: /^Noor, / })).toBeVisible();
+  await expect(page.getByText(/^No lessons on/)).toHaveCount(0);
 });
