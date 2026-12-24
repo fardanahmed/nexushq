@@ -102,7 +102,9 @@ export function drawReceipt(canvas: HTMLCanvasElement, r: Receipt) {
   const wide = c.measureText(stamp).width + 64;
   c.fillStyle = r.example ? '#ffc233' : '#d9f4e8';
   c.beginPath();
-  c.roundRect(W - PAD - wide, 64, wide, 72, 36);
+  // Phones from before 2022 cannot draw round corners.
+  if (c.roundRect) c.roundRect(W - PAD - wide, 64, wide, 72, 36);
+  else c.rect(W - PAD - wide, 64, wide, 72);
   c.fill();
   c.fillStyle = r.example ? '#0f1b3d' : '#0b5c41';
   c.fillText(stamp, W - PAD - wide + 32, 114);

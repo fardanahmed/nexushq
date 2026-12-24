@@ -1,6 +1,13 @@
 import { useMemo, useState } from 'react';
 import type { MonthlyStudent } from '../lib/api';
-import { dateKey, fullDay, money, shortDay, whatsapp } from '../lib/format';
+import {
+  dateKey,
+  fullDay,
+  money,
+  shortDay,
+  whatsapp,
+  wholeNumbers,
+} from '../lib/format';
 import {
   addMonths,
   isPaid,
@@ -71,7 +78,7 @@ function Owes({
             name: s.name,
             months: names,
             amount: amount.replace(/\u00a0/g, ' '),
-            pay: profile.payInstructions,
+            pay: wholeNumbers(profile.payInstructions),
           }),
           s.phone
         )}

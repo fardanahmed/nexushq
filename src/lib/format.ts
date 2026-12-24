@@ -78,6 +78,16 @@ export const statusText: Record<Status, string> = {
   expired: 'Not paid in time',
 };
 
+// Next to Urdu letters, "0300 1234567" is shown with its halves swapped. Without the space it stays one number.
+export const wholeNumbers = (text: string) =>
+  /[\u0590-\u08ff]/.test(text)
+    ? text.replace(/(\d)[ \u00a0]+(?=\d)/g, '$1')
+    : text;
+
+// The last day the API takes for a lesson is almost two years away.
+export const latest = (timeZone: string) =>
+  dateKey(new Date(Date.now() + 700 * 86_400_000), timeZone);
+
 // A phone number as WhatsApp wants it: digits with the country code. Pakistani numbers are often written 03xx.
 export const whatsapp = (text: string, phone = '') => {
   const digits = phone

@@ -48,12 +48,12 @@ const parts = (text: string) => text.split(/(\{[samp]\})/).filter(Boolean);
     <p class="lede">In Roman Urdu and English. Fill in the four boxes once, and every message below changes with them.</p>
     <form class="stack fill" autocomplete="off">
       <div class="pair">
-        <label>Student <input name="s" maxlength="60" placeholder={sample.s} /></label>
-        <label>Month <input name="m" maxlength="30" placeholder={sample.m} /></label>
+        <label>Student <input name="s" required maxlength="60" placeholder={sample.s} /></label>
+        <label>Month <input name="m" required maxlength="30" placeholder={sample.m} /></label>
       </div>
       <div class="pair">
-        <label>Fee <input name="a" maxlength="30" placeholder={sample.a} /></label>
-        <label>How they pay you <input name="p" maxlength="120" placeholder={sample.p} /></label>
+        <label>Fee <input name="a" required maxlength="30" placeholder={sample.a} /></label>
+        <label>How they pay you <input name="p" required maxlength="120" placeholder={sample.p} /></label>
       </div>
       <fieldset class="actions" style="gap:0 1.5rem">
         <legend class="sr-only">Language of the messages</legend>
@@ -95,24 +95,38 @@ const parts = (text: string) => text.split(/(\{[samp]\})/).filter(Boolean);
 </Layout>
 
 <script>
-  import { whatsapp } from '../../lib/format';
+  import { whatsapp, wholeNumbers } from '../../lib/format';
 
   const form = document.querySelector<HTMLFormElement>('.fill')!;
   const boxes = [...form.querySelectorAll<HTMLInputElement>('input[maxlength]')];
+  // The example's account must never go out as if it were real.
+  const emptyBox = (quote: Element) => boxes.find((box) => !box.value.trim() && quote.querySelector(`[data-fill="${box.name}"]`));
   const fill = () => {
     for (const box of boxes)
-      document.querySelectorAll(`[data-fill="${box.name}"]`).forEach((el) => (el.textContent = box.value.trim() || box.placeholder));
+      document.querySelectorAll(`[data-fill="${box.name}"]`).forEach((el) => {
+        // The sentence brings its own dot.
+        el.textContent = wholeNumbers(box.value).trim().replace(/[.\s]+$/, '') || box.placeholder;
+      });
     document.querySelectorAll<HTMLElement>('blockquote').forEach((quote) => {
-      quote.querySelector<HTMLAnchorElement>('[data-send]')!.href = whatsapp(quote.querySelector('p')!.textContent!);
+      quote.querySelector<HTMLAnchorElement>('[data-send]')!.href = emptyBox(quote) ? 'https://wa.me/' : whatsapp(quote.querySelector('p')!.textContent!);
     });
   };
   form.addEventListener('input', fill);
   form.addEventListener('submit', (e) => e.preventDefault());
+  const missing = (el: Element) => {
+    const empty = emptyBox(el.closest('blockquote')!);
+    if (!empty) return false;
+    empty.value = '';
+    empty.reportValidity();
+    return true;
+  };
   // Also now: something may have been typed before this script was ready.
   fill();
+  document.querySelectorAll('[data-send]').forEach((link) => link.addEventListener('click', (e) => missing(link) && e.preventDefault()));
   document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) => {
     const word = button.firstChild!;
     button.addEventListener('click', async () => {
+      if (missing(button)) return;
       try {
         await navigator.clipboard.writeText(button.closest('blockquote')!.querySelector('p')!.textContent!);
         word.textContent = 'Copied';

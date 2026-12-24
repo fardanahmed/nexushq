@@ -79,6 +79,7 @@ const here = (href: string) => (Astro.url.pathname === href ? 'page' : undefined
         </div>
       </header>
     )}
+    <noscript><p class="note">The forms and buttons on NexusHQ need JavaScript. Please switch it on in your browser.</p></noscript>
     <main id="main"><slot /></main>
     {chrome && !bare && (
       <footer class="foot">

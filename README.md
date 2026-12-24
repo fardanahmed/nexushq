@@ -25,7 +25,7 @@ Not built yet: email, password reset and calendar sync.
 
 ## How it is checked
 
-- 33 browser tests go through sign-up, booking, payment and every screen of the app, on wide and narrow screens, with an accessibility scan. 12 unit tests cover fees, dates, messages and receipts.
+- 34 browser tests go through sign-up, booking, payment and every screen of the app, on wide and narrow screens, with an accessibility scan. 13 unit tests cover fees, dates, messages and receipts.
 - One test holds the page's script back, like a slow phone does, and checks that an early tap still counts.
 - Once a day a check on the live site opens a test account, books a lesson and confirms the payment.
 - Double booking is stopped by the database. That part is in the [API](https://github.com/fardanahmed/nexushq-backend), and I wrote about it in [Six people, one slot](https://fardanahmed.github.io/writing/six-people-one-slot/).

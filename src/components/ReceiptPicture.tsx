@@ -106,7 +106,7 @@ export default function ReceiptPicture({
         </button>
         <a
           className="btn line"
-          href={whatsapp(text, phone)}
+          href={r.example ? 'https://wa.me/' : whatsapp(text, phone)}
           onClick={(e) => {
             if (!ready()) e.preventDefault();
           }}
