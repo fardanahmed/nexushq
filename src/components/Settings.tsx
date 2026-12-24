@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { api, messageOf, session, type Profile } from '../lib/api';
 import { dateKey, shortDay } from '../lib/format';
+import { pushAgain } from '../lib/push';
 import { Hours, Lessons, Payment } from './Fields';
+import Alerts from './Alerts';
 import KeepCode from './KeepCode';
 
 interface Props {
@@ -156,15 +158,18 @@ export default function Settings({ profile, saved, say, out }: Props) {
         )}
       </form>
       {!profile.demoUntil && (
-        <Account
-          profile={profile}
-          saved={(fresh) => {
-            set({ hasRecovery: fresh.hasRecovery });
-            saved(fresh);
-          }}
-          say={say}
-          out={out}
-        />
+        <div className="stack narrow">
+          <Alerts />
+          <Account
+            profile={profile}
+            saved={(fresh) => {
+              set({ hasRecovery: fresh.hasRecovery });
+              saved(fresh);
+            }}
+            say={say}
+            out={out}
+          />
+        </div>
       )}
     </>
   );
@@ -199,6 +204,7 @@ function Account({ profile, saved, say, out }: Props) {
             })
           ).token
         );
+        void pushAgain();
         say('Password changed. Other devices are logged out.');
         setPart('');
       } else if (part === 'code') {
@@ -220,7 +226,7 @@ function Account({ profile, saved, say, out }: Props) {
   }
 
   return (
-    <section className="card narrow">
+    <section className="card">
       <h2>Account</h2>
       <p>{profile.email}</p>
       {!profile.hasRecovery && part === '' && (

@@ -18,6 +18,7 @@ import {
 } from '../lib/format';
 import { moves, places } from '../lib/abroad';
 import { receiptText, type Receipt } from '../lib/receipt';
+import type { Start } from '../lib/series';
 import type { Actions, Data } from './App';
 import Icon from './Icon';
 import ReceiptPicture from './ReceiptPicture';
@@ -74,6 +75,7 @@ export const lessonPaid = (b: CoachBooking, from: string, tz: string) => {
   return {
     amount: r.amount,
     receipt: whatsapp(receiptText(r), b.client.phone),
+    undo: { action: 'reopen' },
   };
 };
 
@@ -332,6 +334,12 @@ export function Lesson({
   );
 }
 
+const DAY = 86_400_000;
+const weekday = (at: Date, length: 'long' | 'short') =>
+  new Intl.DateTimeFormat('en-GB', { weekday: length, timeZone: 'UTC' }).format(
+    at
+  );
+
 export function AddLesson({
   profile,
   bookings,
@@ -340,15 +348,19 @@ export function AddLesson({
   change,
   close,
 }: Data & {
-  at: { date?: string; clock?: string };
+  at: Start;
   change: Actions['change'];
   close: () => void;
 }) {
   const tz = profile.timeZone;
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [name, setName] = useState('');
-  const [weeks, setWeeks] = useState(1);
+  const [name, setName] = useState(at.name ?? '');
+  const [weeks, setWeeks] = useState(at.weeks ?? 1);
+  const [date, setDate] = useState(at.date ?? dateKey(new Date(), tz));
+  // Days after the date, for a lesson on several days of the week.
+  const [also, setAlso] = useState(() => (at.days ?? []).filter(Boolean));
+  const count = weeks > 1 ? weeks * (also.length + 1) : 1;
   const [taken, setTaken] = useState<string[]>([]);
   const paysMonthly = monthly.filter((s) => !s.ended);
   const known = new Map<string, { phone: string; email?: string }>([
@@ -378,6 +390,7 @@ export function AddLesson({
         type: f.type,
         start,
         weeks,
+        ...(weeks > 1 && also.length > 0 && { days: [0, ...also] }),
         zone: f.zone || undefined,
         paid: f.paid === 'on',
         monthly: f.monthly === 'on',
@@ -386,8 +399,13 @@ export function AddLesson({
         email: client?.email,
       },
       (answer) => {
-        missed = (answer as { taken: string[] }).taken;
-        return `${name.trim()} is on your calendar`;
+        const { made, taken } = answer as { made: number; taken: string[] };
+        missed = taken;
+        const last =
+          Date.parse(start) + ((weeks - 1) * 7 + Math.max(0, ...also)) * DAY;
+        return made > 1 && !taken.length
+          ? `${made} lessons added for ${name.trim()}, the last on ${day(new Date(last), tz)}`
+          : `${name.trim()} is on your calendar`;
       }
     );
     setBusy(false);
@@ -398,9 +416,9 @@ export function AddLesson({
 
   if (taken.length)
     return (
-      <Sheet title="Some weeks were not free" close={close}>
+      <Sheet title="Some times were not free" close={close}>
         <p>
-          {name.trim()} is on your calendar for the other weeks. Pick another
+          {name.trim()} is on your calendar for the other times. Pick another
           time for {taken.length === 1 ? 'this one' : 'these'}:
         </p>
         <ul>
@@ -448,7 +466,12 @@ export function AddLesson({
         </label>
         <label>
           Lesson
-          <select name="type">
+          <select
+            name="type"
+            defaultValue={
+              profile.sessionTypes.find((t) => t.title === at.title)?._id
+            }
+          >
             {profile.sessionTypes.map((t) => (
               <option key={t._id} value={t._id}>
                 {t.title}, {length(t.minutes)},{' '}
@@ -464,7 +487,20 @@ export function AddLesson({
               name="date"
               type="date"
               required
-              defaultValue={at.date ?? dateKey(new Date(), tz)}
+              value={date}
+              onChange={(e) => {
+                const to = e.target.value;
+                setDate(to);
+                // Tuesday stays Tuesday when the first day changes.
+                const moved = (Date.parse(to) - Date.parse(date)) / DAY;
+                if (Number.isInteger(moved))
+                  setAlso(
+                    also
+                      .map((n) => (((n - moved) % 7) + 7) % 7)
+                      .filter(Boolean)
+                      .sort()
+                  );
+              }}
               min={dateKey(new Date(), tz)}
               max={latest(tz)}
             />
@@ -494,6 +530,34 @@ export function AddLesson({
             ))}
           </select>
         </label>
+        {weeks > 1 && date && (
+          <fieldset>
+            <legend>Days of the week</legend>
+            <div className="month">
+              {[0, 1, 2, 3, 4, 5, 6].map((n) => {
+                const at = new Date(Date.parse(`${date}T12:00:00Z`) + n * DAY);
+                return (
+                  <label key={n}>
+                    <input
+                      type="checkbox"
+                      aria-label={weekday(at, 'long')}
+                      checked={!n || also.includes(n)}
+                      disabled={!n}
+                      onChange={() =>
+                        setAlso(
+                          also.includes(n)
+                            ? also.filter((d) => d !== n)
+                            : [...also, n].sort()
+                        )
+                      }
+                    />
+                    {weekday(at, 'short')}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+        )}
         {weeks > 1 && (
           <label>
             When clocks change, follow the time in
@@ -526,7 +590,7 @@ export function AddLesson({
           </p>
         )}
         <button className="btn wide" disabled={busy} aria-busy={busy}>
-          {weeks > 1 ? `Add ${weeks} lessons` : 'Add the lesson'}
+          {count > 1 ? `Add ${count} lessons` : 'Add the lesson'}
         </button>
       </form>
     </Sheet>

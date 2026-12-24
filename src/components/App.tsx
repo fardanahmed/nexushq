@@ -8,6 +8,8 @@ import {
   type MonthlyStudent,
   type Profile,
 } from '../lib/api';
+import type { Start } from '../lib/series';
+import { pushAgain, pushOff } from '../lib/push';
 import Icon from './Icon';
 import Today from './Today';
 import Calendar from './Calendar';
@@ -38,7 +40,7 @@ export interface Data {
 }
 export interface Actions {
   open: (id: string) => void;
-  add: (date?: string, clock?: string) => void;
+  add: (at?: Start) => void;
   // Sends one change, reloads and says what happened. Gives the error text back, or an empty string.
   // `done` can read the API's answer first. `paid` makes it a receipt, and `paid.undo` is the change that takes it back.
   change: (
@@ -58,9 +60,18 @@ const closes = (iso: string) =>
     hour12: true,
   });
 
-const out = () => {
+// Also when the sign-in has run out. Notifications stay on then: the same tutor logs in again.
+const leave = () => {
   session.clear();
   location.assign('/login/');
+};
+const out = async () => {
+  // The next person on this device must not read about your students.
+  await Promise.race([
+    pushOff().catch(() => {}),
+    new Promise((done) => setTimeout(done, 2000)),
+  ]);
+  leave();
 };
 
 export default function App() {
@@ -71,10 +82,7 @@ export default function App() {
   const say = useCallback((text: string) => setSaid({ text }), []);
   const hush = useCallback(() => setSaid(null), []);
   const [open, setOpen] = useState('');
-  const [adding, setAdding] = useState<{
-    date?: string;
-    clock?: string;
-  } | null>(null);
+  const [adding, setAdding] = useState<Start | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -94,7 +102,7 @@ export default function App() {
       });
       setError('');
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) out();
+      if (e instanceof ApiError && e.status === 401) leave();
       else setError(messageOf(e));
     }
   }, []);
@@ -113,16 +121,28 @@ export default function App() {
     };
     addEventListener('hashchange', moved);
     document.addEventListener('visibilitychange', seen);
+    // A tapped notification brings this page back with news.
+    const told = (e: MessageEvent<string>) => {
+      location.hash = e.data || 'today';
+      void load();
+    };
+    navigator.serviceWorker?.addEventListener('message', told);
     return () => {
       clearInterval(timer);
       removeEventListener('hashchange', moved);
       document.removeEventListener('visibilitychange', seen);
+      navigator.serviceWorker?.removeEventListener('message', told);
     };
   }, [load]);
 
+  const real = !!data && !data.profile.demoUntil;
+  useEffect(() => {
+    if (real) void pushAgain();
+  }, [real]);
+
   const actions: Actions = {
     open: setOpen,
-    add: (date, clock) => setAdding({ date, clock }),
+    add: (at = {}) => setAdding(at),
     change: async (path, method, body, done, paid) => {
       let answer: unknown;
       try {
@@ -132,7 +152,7 @@ export default function App() {
         say(text);
         return text;
       }
-      await load();
+      // Said first: the lists take a second to come back.
       setSaid({
         text: typeof done === 'string' ? done : done(answer),
         paid: paid && {
@@ -148,6 +168,7 @@ export default function App() {
             : undefined,
         },
       });
+      await load();
       return '';
     },
   };
@@ -178,7 +199,7 @@ export default function App() {
             )}
           </a>
         ))}
-        <button className="leave" type="button" onClick={out}>
+        <button className="leave" type="button" onClick={() => void out()}>
           <Icon name="leave" />
           Log out
         </button>
@@ -228,7 +249,7 @@ export default function App() {
               profile={data.profile}
               saved={(profile) => setData({ ...data, profile })}
               say={say}
-              out={out}
+              out={() => void out()}
             />
           )}
         </div>

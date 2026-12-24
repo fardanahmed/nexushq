@@ -50,7 +50,12 @@ export default function Students({
           </button>
         )}
       </div>
-      <Monthly profile={profile} monthly={monthly} change={change} />
+      <Monthly
+        profile={profile}
+        monthly={monthly}
+        bookings={bookings}
+        change={change}
+      />
       <section className="card">
         <h2>Lessons by student</h2>
         {!people.size && (

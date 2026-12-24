@@ -35,7 +35,7 @@ export const owing = (s: MonthlyStudent, today: string) =>
           (m < monthOf(today) || Number(today.slice(8)) >= s.dueDay)
       );
 
-// The months a tutor can tick: this month first, then a year back, and the next one last.
+// The months a tutor can tick: this month, the next one, then a year back.
 export const tickable = (s: MonthlyStudent, today: string) => {
   const now = monthOf(today);
   const first = addMonths(now, -11);
@@ -44,7 +44,10 @@ export const tickable = (s: MonthlyStudent, today: string) => {
     s.since > first ? s.since : first,
     s.since > last ? s.since : last
   ).reverse();
-  return [...months.filter((m) => m <= now), ...months.filter((m) => m > now)];
+  return [
+    ...months.filter((m) => m === now),
+    ...months.filter((m) => m !== now),
+  ];
 };
 
 export const list = (words: string[]) =>

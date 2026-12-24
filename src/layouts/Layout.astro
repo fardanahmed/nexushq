@@ -16,10 +16,12 @@ interface Props {
   bare?: boolean;
   // The tutor's app brings its own navigation.
   chrome?: boolean;
+  // Pages a tutor may put on the Home Screen as an app.
+  app?: boolean;
   // Off where the address itself is a secret, like a student's own booking link.
   count?: boolean;
 }
-const { title, description, schema, noindex, bare, chrome = true, count = true } = Astro.props;
+const { title, description, schema, noindex, bare, app, chrome = true, count = true } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const links = [
   { href: '/#how', label: 'How it works' },
@@ -42,6 +44,7 @@ const here = (href: string) => (Astro.url.pathname === href ? 'page' : undefined
     <link rel="preload" href={text} as="font" type="font/woff2" crossorigin />
     {(bare || !chrome) && API && <link rel="preconnect" href={API} crossorigin />}
     <meta name="theme-color" content="#1f5eff" />
+    {app && <><link rel="manifest" href="/manifest.webmanifest" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /></>}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="NexusHQ" />
     <meta property="og:title" content={title} />

@@ -1,0 +1,8 @@
+<script>
+  // A tap on the button before the form's own script is there would leave the page. Gate sends it as soon as it can.
+  const form = document.querySelector<HTMLFormElement>('.gate-form')!;
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    form.dataset.tapped = '';
+  });
+</script>
