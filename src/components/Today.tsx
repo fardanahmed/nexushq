@@ -5,13 +5,14 @@ import {
   day,
   money,
   shortDay,
-  statusText,
+  statusShort,
   time,
   whatsapp,
 } from '../lib/format';
 import type { Actions, Data, Visits } from './App';
 import { owing } from '../lib/fees';
 import { FeesDue } from './Fees';
+import { lessonPaid } from './LessonDialogs';
 import Icon from './Icon';
 import Share from './Share';
 
@@ -42,6 +43,7 @@ export default function Today({
   const tz = profile.timeZone;
   const now = new Date();
   const today = dateKey(now, tz);
+  const tomorrow = dateKey(new Date(now.getTime() + DAY), tz);
   const month = today.slice(0, 7);
   const recent = new Date(now.getTime() - 30 * DAY).toISOString();
   const live = bookings
@@ -80,7 +82,13 @@ export default function Today({
         <section className="stack" aria-labelledby="to-check">
           <h2 id="to-check">Payments to check</h2>
           {toCheck.map((b) => (
-            <Check key={b._id} b={b} tz={tz} change={change} />
+            <Check
+              key={b._id}
+              b={b}
+              tz={tz}
+              from={profile.name}
+              change={change}
+            />
           ))}
         </section>
       )}
@@ -89,64 +97,18 @@ export default function Today({
         <section className="stack" aria-labelledby="owed">
           <h2 id="owed">Cancelled after payment</h2>
           {owed.map((b) => (
-            <Check key={b._id} b={b} tz={tz} change={change} />
+            <Check
+              key={b._id}
+              b={b}
+              tz={tz}
+              from={profile.name}
+              change={change}
+            />
           ))}
         </section>
       )}
 
       <FeesDue profile={profile} monthly={monthly} change={change} />
-
-      <dl className="tiles">
-        <div>
-          <dt>
-            Paid for{' '}
-            {new Intl.DateTimeFormat('en-GB', {
-              month: 'long',
-              timeZone: tz,
-            }).format(now)}
-          </dt>
-          <dd>
-            {total(
-              [
-                ...bookings.filter(
-                  (b) =>
-                    b.status === 'confirmed' &&
-                    dateKey(b.start, tz).startsWith(month)
-                ),
-                ...monthly.flatMap((s) =>
-                  s.paid
-                    .filter((p) => p.month === month)
-                    .map((p) => ({ price: p.amount, currency: s.currency }))
-                ),
-              ],
-              profile.currency
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt>Waiting for payment</dt>
-          <dd>
-            {total(
-              [
-                ...live.filter((b) => b.status !== 'confirmed'),
-                ...monthly.map((s) => ({
-                  price: s.fee * owing(s, today).length,
-                  currency: s.currency,
-                })),
-              ],
-              profile.currency
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt>Lessons booked in 30 days</dt>
-          <dd>{bookings.filter((b) => b.createdAt > recent).length}</dd>
-        </div>
-        <div>
-          <dt>Page visits in 30 days</dt>
-          <dd>{visits.reduce((n, v) => n + v.count, 0)}</dd>
-        </div>
-      </dl>
 
       {!profile.payInstructions && (
         <p className="note">
@@ -155,41 +117,96 @@ export default function Today({
         </p>
       )}
 
-      <div className="two">
+      <div className="home">
         <section className="card">
           <h2>Next lessons</h2>
-          {next.length ? (
-            <ul className="rows">
-              {next.map((b) => (
-                <li key={b._id}>
-                  <button
-                    className="row-btn"
-                    type="button"
-                    onClick={() => open(b._id)}
-                  >
-                    <span>
-                      <b>{time(b.start, tz)}</b>
-                      <br />
-                      {dateKey(b.start, tz) === today
-                        ? 'Today'
-                        : shortDay(b.start, tz)}
-                    </span>
-                    <span>
-                      <b>{b.client.name}</b>
-                      <br />
-                      {b.title}
-                    </span>
-                    <span className={`pill ${b.status}`}>
-                      {statusText[b.status]}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
+          {!next.length && (
             <p>Nothing booked yet. Share your page to get the first one.</p>
           )}
+          {[...new Set(next.map((b) => dateKey(b.start, tz)))].map((date) => (
+            <section key={date} className="day">
+              <h3>
+                {date === today
+                  ? 'Today'
+                  : `${date === tomorrow ? 'Tomorrow, ' : ''}${day(`${date}T12:00:00Z`, 'UTC')}`}
+              </h3>
+              <ul className="rows">
+                {next
+                  .filter((b) => dateKey(b.start, tz) === date)
+                  .map((b) => (
+                    <li key={b._id}>
+                      <button
+                        className="row-btn"
+                        type="button"
+                        onClick={() => open(b._id)}
+                      >
+                        <b>{time(b.start, tz)}</b>
+                        <span>
+                          <b>{b.client.name}</b>
+                          <br />
+                          {b.title}
+                        </span>
+                        <span className={`pill ${b.status}`}>
+                          {statusShort[b.status]}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            </section>
+          ))}
         </section>
+        <dl className="tiles">
+          <div>
+            <dt>
+              Paid for{' '}
+              {new Intl.DateTimeFormat('en-GB', {
+                month: 'long',
+                timeZone: tz,
+              }).format(now)}
+            </dt>
+            <dd>
+              {total(
+                [
+                  ...bookings.filter(
+                    (b) =>
+                      b.status === 'confirmed' &&
+                      dateKey(b.start, tz).startsWith(month)
+                  ),
+                  ...monthly.flatMap((s) =>
+                    s.paid
+                      .filter((p) => p.month === month)
+                      .map((p) => ({ price: p.amount, currency: s.currency }))
+                  ),
+                ],
+                profile.currency
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>Waiting for payment</dt>
+            <dd>
+              {total(
+                [
+                  ...live.filter((b) => b.status !== 'confirmed'),
+                  ...monthly.map((s) => ({
+                    price: s.fee * owing(s, today).length,
+                    currency: s.currency,
+                  })),
+                ],
+                profile.currency
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>Lessons booked in 30 days</dt>
+            <dd>{bookings.filter((b) => b.createdAt > recent).length}</dd>
+          </div>
+          <div>
+            <dt>Page visits in 30 days</dt>
+            <dd>{visits.reduce((n, v) => n + v.count, 0)}</dd>
+          </div>
+        </dl>
         <div className="stack">
           <section className="card">
             <h2>Your booking page</h2>
@@ -206,10 +223,12 @@ export default function Today({
 function Check({
   b,
   tz,
+  from,
   change,
 }: {
   b: CoachBooking;
   tz: string;
+  from: string;
   change: Actions['change'];
 }) {
   const [busy, setBusy] = useState(false);
@@ -250,7 +269,10 @@ function Check({
               `/coach/bookings/${b._id}`,
               'PATCH',
               { action: b.owed ? 'settled' : 'confirm' },
-              b.owed ? `Settled with ${name}` : `${name} is confirmed`
+              b.owed
+                ? `Settled with ${name}`
+                : `${name} is confirmed for ${when}.`,
+              b.owed ? undefined : lessonPaid(b, from, tz)
             );
             setBusy(false);
           }}
@@ -309,7 +331,7 @@ function Chart({ visits, today }: { visits: Visits[]; today: string }) {
         <span>Today</span>
       </p>
       <details>
-        <summary className="quiet">Show the numbers</summary>
+        <summary className="quiet tall">Show the numbers</summary>
         <table className="numbers">
           <thead>
             <tr>

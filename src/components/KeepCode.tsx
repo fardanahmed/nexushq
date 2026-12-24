@@ -12,38 +12,48 @@ export default function KeepCode({
   done: () => void;
 }) {
   const [copied, setCopied] = useState(false);
+  const [saved, setSaved] = useState(false);
   return (
     <div className="stack">
       <p>
-        If you forget your password, this code lets you set a new one. We show
-        it only now, so save it, and share it with nobody.
+        This code sets a new password if you forget yours. We show it once and
+        cannot send it again. Save it now and give it to nobody.
       </p>
       <output className="code" aria-label="Your recovery code">
         {code}
       </output>
       <div className="actions">
         <a
-          className="btn line"
+          className="btn"
           target="_blank"
           rel="noopener"
           href={whatsapp(`My NexusHQ recovery code: ${code}`)}
+          onClick={() => setSaved(true)}
         >
           Send it to myself on WhatsApp
         </a>
         <button
           className="btn line"
           type="button"
-          onClick={() =>
+          onClick={() => {
+            setSaved(true);
             navigator.clipboard.writeText(code).then(
               () => setCopied(true),
               () => setCopied(false)
-            )
-          }
+            );
+          }}
         >
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? 'Copied' : 'Copy the code'}
         </button>
       </div>
-      <button className="btn wide" type="button" onClick={done}>
+      <p className="quiet">
+        WhatsApp opens your chats. Pick your own name, marked (You).
+      </p>
+      <button
+        className={`btn wide ${saved ? '' : 'line'}`}
+        type="button"
+        onClick={done}
+      >
         {next}
       </button>
     </div>

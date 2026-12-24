@@ -17,6 +17,7 @@ import {
   zoneWords,
 } from '../lib/format';
 import { moves, places } from '../lib/abroad';
+import { receiptText, type Receipt } from '../lib/receipt';
 import type { Actions, Data } from './App';
 import Icon from './Icon';
 import ReceiptPicture from './ReceiptPicture';
@@ -58,6 +59,24 @@ export function Sheet({
   );
 }
 
+const lessonReceipt = (b: CoachBooking, from: string, tz: string): Receipt => ({
+  from,
+  student: b.client.name,
+  what: `${b.title}, ${fullDay(dateKey(b.start, tz))}`,
+  amount: money(b.price, b.currency),
+  reference: b.reference,
+  date: fullDay(dateKey(new Date(), tz)),
+});
+
+// What the bar shows when a lesson is paid.
+export const lessonPaid = (b: CoachBooking, from: string, tz: string) => {
+  const r = lessonReceipt(b, from, tz);
+  return {
+    amount: r.amount,
+    receipt: whatsapp(receiptText(r), b.client.phone),
+  };
+};
+
 const SKIPPED =
   'The clocks change then, so that time does not exist. Pick another one.';
 
@@ -81,31 +100,29 @@ export function Lesson({
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const link = `${location.origin}/booking/${b.token}/`;
-  const receipt = useMemo(
-    () => ({
-      from,
-      student: b.client.name,
-      what: `${b.title}, ${fullDay(dateKey(b.start, tz))}`,
-      amount: money(b.price, b.currency),
-      reference: b.reference,
-      date: fullDay(dateKey(new Date(), tz)),
-    }),
-    [b, from, tz]
-  );
+  const receipt = useMemo(() => lessonReceipt(b, from, tz), [b, from, tz]);
   const live =
     b.status === 'held' || b.status === 'sent' || b.status === 'confirmed';
 
-  async function send(what: string, body: unknown, done: string) {
+  async function send(
+    what: string,
+    body: unknown,
+    done: string,
+    paid?: Parameters<Actions['change']>[4]
+  ) {
     setBusy(what);
     setError('');
     const failed = await change(
       `/coach/bookings/${b._id}`,
       'PATCH',
       body,
-      done
+      done,
+      paid
     );
     setBusy('');
     if (failed) setError(failed);
+    // The bar with the receipt is behind this dialog.
+    else if (paid) close();
     else setPart('');
   }
 
@@ -122,6 +139,11 @@ export function Lesson({
         {b.reference && (
           <p>
             Payment ID <b>{b.reference}</b>
+          </p>
+        )}
+        {b.client.phone && (
+          <p>
+            WhatsApp <b>{b.client.phone}</b>
           </p>
         )}
         {b.client.email && (
@@ -142,7 +164,8 @@ export function Lesson({
                 send(
                   'pay',
                   { action: 'confirm' },
-                  `${b.client.name} is confirmed`
+                  `${b.client.name} is confirmed for ${day(b.start, tz)} at ${time(b.start, tz)}.`,
+                  lessonPaid(b, from, tz)
                 )
               }
             >
@@ -156,8 +179,17 @@ export function Lesson({
               b.client.phone
             )}
           >
-            Send on WhatsApp
+            Message {b.client.name.split(' ')[0]} on WhatsApp
           </a>
+          {b.status === 'confirmed' && b.price > 0 && part !== 'receipt' && (
+            <button
+              className="btn line"
+              type="button"
+              onClick={() => setPart('receipt')}
+            >
+              Make a receipt
+            </button>
+          )}
         </div>
       )}
       <form
@@ -194,16 +226,7 @@ export function Lesson({
         </p>
       )}
       {live && part === '' && (
-        <div className="actions" style={{ gap: '1.25rem' }}>
-          {b.status === 'confirmed' && b.price > 0 && (
-            <button
-              className="link"
-              type="button"
-              onClick={() => setPart('receipt')}
-            >
-              Make a receipt
-            </button>
-          )}
+        <div className="between last">
           <button
             className="link"
             type="button"
@@ -212,7 +235,7 @@ export function Lesson({
             Move to another time
           </button>
           <button
-            className="link"
+            className="link stop"
             type="button"
             onClick={() => setPart('cancel')}
           >
@@ -402,6 +425,7 @@ export function AddLesson({
             required
             maxLength={80}
             list="students"
+            placeholder="Type a name or pick a student"
             autoComplete="off"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -465,7 +489,7 @@ export function AddLesson({
             <option value="1">Just this once</option>
             {[2, 3, 4, 6, 8, 10, 12].map((n) => (
               <option key={n} value={n}>
-                Every week, {n} lessons
+                Weekly for {n} weeks
               </option>
             ))}
           </select>
@@ -502,7 +526,7 @@ export function AddLesson({
           </p>
         )}
         <button className="btn wide" disabled={busy} aria-busy={busy}>
-          Add the lesson
+          {weeks > 1 ? `Add ${weeks} lessons` : 'Add the lesson'}
         </button>
       </form>
     </Sheet>

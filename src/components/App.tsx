@@ -14,6 +14,7 @@ import Calendar from './Calendar';
 import Students from './Students';
 import Settings from './Settings';
 import { AddLesson, Lesson } from './LessonDialogs';
+import Toast, { type Paid, type Said } from './Toast';
 
 const tabs = {
   today: 'Home',
@@ -39,12 +40,13 @@ export interface Actions {
   open: (id: string) => void;
   add: (date?: string, clock?: string) => void;
   // Sends one change, reloads and says what happened. Gives the error text back, or an empty string.
-  // `done` can read the API's answer first.
+  // `done` can read the API's answer first. `paid` makes it a receipt, and `paid.undo` is the change that takes it back.
   change: (
     path: string,
     method: string,
     body: unknown,
-    done: string | ((answer: unknown) => string)
+    done: string | ((answer: unknown) => string),
+    paid?: Omit<Paid, 'undo'> & { undo?: unknown }
   ) => Promise<string>;
 }
 
@@ -65,7 +67,9 @@ export default function App() {
   const [data, setData] = useState<Data | null>(null);
   const [tab, setTab] = useState<Tab>(tabNow);
   const [error, setError] = useState('');
-  const [toast, setToast] = useState('');
+  const [said, setSaid] = useState<Said | null>(null);
+  const say = useCallback((text: string) => setSaid({ text }), []);
+  const hush = useCallback(() => setSaid(null), []);
   const [open, setOpen] = useState('');
   const [adding, setAdding] = useState<{
     date?: string;
@@ -116,26 +120,34 @@ export default function App() {
     };
   }, [load]);
 
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(''), 4000);
-    return () => clearTimeout(timer);
-  }, [toast]);
-
   const actions: Actions = {
     open: setOpen,
     add: (date, clock) => setAdding({ date, clock }),
-    change: async (path, method, body, done) => {
+    change: async (path, method, body, done, paid) => {
       let answer: unknown;
       try {
         answer = await api(path, { method, body, signedIn: true });
       } catch (e) {
         const text = messageOf(e);
-        setToast(text);
+        say(text);
         return text;
       }
       await load();
-      setToast(typeof done === 'string' ? done : done(answer));
+      setSaid({
+        text: typeof done === 'string' ? done : done(answer),
+        paid: paid && {
+          ...paid,
+          undo: paid.undo
+            ? () =>
+                void actions.change(
+                  path,
+                  method,
+                  paid.undo,
+                  'Not paid after all'
+                )
+            : undefined,
+        },
+      });
       return '';
     },
   };
@@ -187,8 +199,9 @@ export default function App() {
           )}
           {data?.profile.demoUntil && (
             <p className="note">
-              This is a test account. The students are made up, so press
-              anything. It closes on {closes(data.profile.demoUntil)}.{' '}
+              {tab === 'today'
+                ? `This is a test account. The students are made up, so press anything. It closes on ${closes(data.profile.demoUntil)}.`
+                : 'Test account.'}{' '}
               <a href="/signup/" onClick={session.clear}>
                 Create your own page
               </a>
@@ -214,7 +227,7 @@ export default function App() {
             <Settings
               profile={data.profile}
               saved={(profile) => setData({ ...data, profile })}
-              say={setToast}
+              say={say}
               out={out}
             />
           )}
@@ -238,9 +251,7 @@ export default function App() {
           close={() => setAdding(null)}
         />
       )}
-      <p className="toast" role="status">
-        {toast}
-      </p>
+      <Toast said={said} close={hush} />
     </div>
   );
 }

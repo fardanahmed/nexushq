@@ -20,21 +20,27 @@ import {
   tickable,
 } from '../lib/fees';
 import type { Actions, Data } from './App';
+import { receiptText } from '../lib/receipt';
 import { Sheet } from './LessonDialogs';
+import Person from './Person';
 import ReceiptPicture from './ReceiptPicture';
 
 const ordinal = (n: number) =>
   `${n}${n > 3 && n < 21 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 
+// Yellow while a fee is open, the same as a lesson that waits for its payment.
 function status(s: MonthlyStudent, today: string): [string, string] {
   const owed = owing(s, today);
   if (owed.length)
-    return [`${list(owed.map((m) => monthName(m, today)))} not paid`, 'sent'];
+    return [
+      owed.length > 1 ? `${owed.length} months late` : 'Not paid',
+      'held',
+    ];
   const now = monthOf(today);
-  if (isPaid(s, now)) return [`Paid for ${monthName(now, today)}`, 'confirmed'];
+  if (isPaid(s, now)) return ['Paid', 'confirmed'];
   const next = s.since > now ? s.since : now;
   const due = `${next}-${String(s.dueDay).padStart(2, '0')}T12:00:00Z`;
-  return [`Due on ${shortDay(due, 'UTC')}`, 'held'];
+  return [`Due ${shortDay(due, 'UTC')}`, ''];
 }
 
 // One student who owes something: mark the oldest month as paid, or send a reminder.
@@ -62,7 +68,21 @@ function Owes({
             `/coach/monthly/${s._id}`,
             'PATCH',
             { month: months[0], paid: true },
-            `${s.name} has paid for ${names[0]}`
+            `${s.name} has paid for ${names[0]}.`,
+            {
+              amount: money(s.fee, s.currency),
+              receipt: whatsapp(
+                receiptText({
+                  from: profile.name,
+                  student: s.name,
+                  what: monthName(months[0], ''),
+                  amount: money(s.fee, s.currency),
+                  date: fullDay(today),
+                }),
+                s.phone
+              ),
+              undo: { month: months[0], paid: false },
+            }
           );
           setBusy(false);
         }}
@@ -155,34 +175,19 @@ export function Monthly({
           {active.map((s) => {
             const [text, tone] = status(s, today);
             return (
-              <li key={s._id} className="fee">
-                <div>
-                  <p>
-                    <b className="big">{s.name}</b>
-                    <br />
-                    {money(s.fee, s.currency)} a month, due on the{' '}
-                    {ordinal(s.dueDay)}
-                  </p>
-                  <p className="actions" style={{ marginTop: '0.375rem' }}>
-                    <span className={`pill ${tone}`}>{text}</span>
-                    <button
-                      className="link"
-                      type="button"
-                      onClick={() => setOpen(s._id)}
-                    >
-                      Edit<span className="sr-only"> {s.name}</span>
-                    </button>
-                    {s.paid.length > 0 && (
-                      <button
-                        className="link"
-                        type="button"
-                        onClick={() => setReceipt(s._id)}
-                      >
-                        Receipt<span className="sr-only"> for {s.name}</span>
-                      </button>
-                    )}
-                  </p>
-                </div>
+              <li key={s._id}>
+                <button
+                  className="person"
+                  type="button"
+                  onClick={() => setOpen(s._id)}
+                >
+                  <Person
+                    name={s.name}
+                    line={`${money(s.fee, s.currency)} a month, due on the ${ordinal(s.dueDay)}`}
+                    word={text}
+                    tone={tone}
+                  />
+                </button>
                 <Owes s={s} profile={profile} change={change} />
               </li>
             );
@@ -202,6 +207,10 @@ export function Monthly({
           currency={chosen?.currency ?? profile.currency}
           change={change}
           close={() => setOpen('')}
+          receipt={() => {
+            setOpen('');
+            setReceipt(open);
+          }}
         />
       )}
       {payer && (
@@ -266,12 +275,14 @@ function Student({
   currency,
   change,
   close,
+  receipt,
 }: {
   s?: MonthlyStudent;
   today: string;
   currency: string;
   change: Actions['change'];
   close: () => void;
+  receipt: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -296,6 +307,41 @@ function Student({
 
   return (
     <Sheet title={s ? s.name : 'Add a monthly student'} close={close}>
+      {s && (
+        <>
+          <fieldset>
+            <legend>Months paid</legend>
+            <small>A tick is saved straight away.</small>
+            {tickable(s, today).map((m) => (
+              <label className="tick" key={m}>
+                <input
+                  type="checkbox"
+                  checked={ticked.month === m ? ticked.on : isPaid(s, m)}
+                  disabled={busy}
+                  onChange={async (e) => {
+                    const on = e.target.checked;
+                    setTicked({ month: m, on });
+                    await send(
+                      { month: m, paid: on },
+                      on
+                        ? `${s.name} has paid for ${monthName(m, today)}`
+                        : `${monthName(m, today)} is not paid`,
+                      false
+                    );
+                    setTicked({ month: '', on });
+                  }}
+                />
+                {monthName(m, today)}
+              </label>
+            ))}
+          </fieldset>
+          {s.paid.length > 0 && (
+            <button className="btn line" type="button" onClick={receipt}>
+              Make a receipt
+            </button>
+          )}
+        </>
+      )}
       <form
         className="stack"
         onSubmit={(e) => {
@@ -398,31 +444,6 @@ function Student({
       </form>
       {s && (
         <>
-          <fieldset>
-            <legend>Months paid</legend>
-            {tickable(s, today).map((m) => (
-              <label className="tick" key={m}>
-                <input
-                  type="checkbox"
-                  checked={ticked.month === m ? ticked.on : isPaid(s, m)}
-                  disabled={busy}
-                  onChange={async (e) => {
-                    const on = e.target.checked;
-                    setTicked({ month: m, on });
-                    await send(
-                      { month: m, paid: on },
-                      on
-                        ? `${s.name} has paid for ${monthName(m, today)}`
-                        : `${monthName(m, today)} is not paid`,
-                      false
-                    );
-                    setTicked({ month: '', on });
-                  }}
-                />
-                {monthName(m, today)}
-              </label>
-            ))}
-          </fieldset>
           {stopping ? (
             <div className="stack tight">
               <p>
@@ -452,7 +473,7 @@ function Student({
             </div>
           ) : (
             <button
-              className="link"
+              className="link stop"
               type="button"
               style={{ justifySelf: 'start' }}
               onClick={() => setStopping(true)}

@@ -84,6 +84,14 @@ export const statusText: Record<Status, string> = {
   expired: 'Not paid in time',
 };
 
+// For a row on a phone, where the date or the name says the rest.
+export const statusShort: Record<Status, string> = {
+  ...statusText,
+  held: 'Waiting',
+  sent: 'To check',
+  expired: 'Not paid',
+};
+
 // Next to Urdu letters, "0300 1234567" is shown with its halves swapped. Without the space it stays one number.
 export const wholeNumbers = (text: string) =>
   /[\u0590-\u08ff]/.test(text)

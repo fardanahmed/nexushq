@@ -2,11 +2,13 @@ import { useState } from 'react';
 import {
   clock24,
   dateKey,
+  day,
   moment,
   shortDay,
   statusText,
   time,
 } from '../lib/format';
+import { list } from '../lib/fees';
 import type { Actions, Data } from './App';
 import Icon from './Icon';
 
@@ -14,6 +16,7 @@ const DAY = 86_400_000;
 const two = (n: number) => String(n).padStart(2, '0');
 const minutes = (clock: string) =>
   Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3));
+const clockWords = (clock: string) => time(`2000-01-01T${clock}:00Z`, 'UTC');
 const hour = (h: number) => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`;
 
 export default function Calendar({
@@ -61,6 +64,14 @@ export default function Calendar({
       ) / 60
     ) + 1
   );
+  const free = !live.some((b) => b.date === chosen);
+  const off = profile.daysOff.includes(chosen);
+  const openAt = profile.windows
+    .filter((w) => w.day === new Date(noon).getUTCDay())
+    .map((w) => `${clockWords(w.start)} to ${clockWords(w.end)}`);
+  const after = live
+    .filter((b) => b.date > chosen && b.start > new Date().toISOString())
+    .sort((a, b) => a.start.localeCompare(b.start))[0];
   const hours = Array.from({ length: to - from }, (_, i) => from + i);
   const move = (n: number) =>
     setChosen(new Date(noon + n * 7 * DAY).toISOString().slice(0, 10));
@@ -75,7 +86,7 @@ export default function Calendar({
             timeZone: 'UTC',
           }).format(noon)}
         </h1>
-        <div className="actions">
+        <div className="actions weeks">
           <button
             className="btn line"
             type="button"
@@ -87,18 +98,20 @@ export default function Calendar({
           <button
             className="btn line"
             type="button"
-            disabled={chosen === today}
-            onClick={() => setChosen(today)}
-          >
-            Today
-          </button>
-          <button
-            className="btn line"
-            type="button"
             aria-label="The week after"
             onClick={() => move(1)}
           >
             <Icon name="next" />
+          </button>
+        </div>
+        <div className="actions">
+          <button
+            className="btn line"
+            type="button"
+            disabled={chosen === today}
+            onClick={() => setChosen(today)}
+          >
+            Today
           </button>
           <button
             className="btn"
@@ -114,7 +127,12 @@ export default function Calendar({
         <div className="cal-days">
           {days.map((d) => {
             const key = d.slice(0, 10);
-            const n = live.filter((b) => b.date === key).length;
+            const those = live.filter((b) => b.date === key);
+            const n = those.length;
+            // The most urgent lesson of the day gives the dot its colour.
+            const tone = (['sent', 'held', 'confirmed'] as const).find((t) =>
+              those.some((b) => b.status === t)
+            );
             return (
               <button
                 key={key}
@@ -129,12 +147,36 @@ export default function Calendar({
                   timeZone: 'UTC',
                 }).format(new Date(d))}{' '}
                 <b>{Number(key.slice(8))}</b>
-                <i className={n ? 'has' : ''} />
+                <i className={tone} />
               </button>
             );
           })}
         </div>
-        <div className="cal">
+        {free && (
+          <div className="cal-empty">
+            <h2>No lessons on {day(`${chosen}T12:00:00Z`, 'UTC')}</h2>
+            <p>
+              {off
+                ? 'You took this day off.'
+                : openAt.length
+                  ? `Open for booking from ${list(openAt)}.`
+                  : 'Closed for booking.'}
+            </p>
+            {after && (
+              <p>
+                Next is <b>{after.client.name}</b>,{' '}
+                <button
+                  className="link"
+                  type="button"
+                  onClick={() => setChosen(after.date)}
+                >
+                  {day(after.start, tz)} at {time(after.start, tz)}
+                </button>
+              </p>
+            )}
+          </div>
+        )}
+        <div className={`cal ${free ? 'free' : ''}`}>
           <ol className="cal-hours" aria-hidden="true">
             {hours.map((h) => (
               <li key={h}>{hour(h)}</li>
@@ -142,15 +184,14 @@ export default function Calendar({
           </ol>
           {days.map((d) => {
             const key = d.slice(0, 10);
-            const off = profile.daysOff.includes(key);
-            const windows = off
+            const windows = profile.daysOff.includes(key)
               ? []
               : profile.windows.filter(
                   (w) => w.day === new Date(d).getUTCDay()
                 );
             return (
               <div
-                className={`cal-col ${key === chosen ? 'chosen' : ''}`}
+                className={`cal-col ${key === chosen ? 'chosen' : ''} ${key === today ? 'now' : ''}`}
                 key={key}
               >
                 {hours.map((h) => {
