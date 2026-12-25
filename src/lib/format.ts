@@ -1,6 +1,7 @@
 import type { Status } from './api';
 
 const LOCALE = 'en-GB';
+export const DAY = 86_400_000;
 // The ones our tutors use most.
 export const currencies = [
   'PKR',
@@ -59,6 +60,9 @@ export const fullDay = (key: string) =>
 // 2027-01-04, the date where the clock is. Sorts and compares as text.
 export const dateKey = (at: string | Date, timeZone?: string) =>
   new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(at));
+// The Monday of a week, from noon UTC on one of its days. Noon keeps the date right when clocks change.
+export const mondayOf = (noon: number) =>
+  noon - ((new Date(noon).getUTCDay() + 6) % 7) * DAY;
 export const length = (minutes: number) =>
   minutes < 60
     ? `${minutes} minutes`
@@ -92,6 +96,10 @@ export const statusShort: Record<Status, string> = {
   expired: 'Not paid',
 };
 
+// Not cancelled, and not run out before it was paid.
+export const isLive = (b: { status: Status }) =>
+  b.status !== 'cancelled' && b.status !== 'expired';
+
 // The colour and the words for a lesson. One that the student missed has its own.
 export const state = (b: { status: Status; missed?: boolean }) =>
   b.missed && b.status === 'confirmed'
@@ -110,7 +118,7 @@ export const wholeNumbers = (text: string) =>
 
 // The last day the API takes for a lesson is almost two years away.
 export const latest = (timeZone: string) =>
-  dateKey(new Date(Date.now() + 700 * 86_400_000), timeZone);
+  dateKey(new Date(Date.now() + 700 * DAY), timeZone);
 
 // A phone number as WhatsApp wants it: digits with the country code. Pakistani numbers are often written 03xx.
 export const chatNumber = (phone = '') => {

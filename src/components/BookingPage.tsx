@@ -10,15 +10,17 @@ import {
 } from '../lib/api';
 import {
   clock24,
+  DAY,
   dateKey,
   day,
   length,
+  mondayOf,
   money,
   time,
   zoneName,
 } from '../lib/format';
+import Problem from './Problem';
 
-const DAY = 86_400_000;
 const week = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const parts = [
   ['Morning', 0, 12],
@@ -96,9 +98,9 @@ export default function BookingPage({ coach }: { coach: CoachPage }) {
   }, [chosen]);
 
   const open = new Set(slots?.map((s) => dateKey(s)));
-  // Whole weeks from this Monday to the last day with a free time. Noon keeps the dates right when clocks change.
+  // Whole weeks from this Monday to the last day with a free time.
   const today = Date.parse(`${dateKey(new Date())}T12:00:00Z`);
-  const monday = today - ((new Date(today).getUTCDay() + 6) % 7) * DAY;
+  const monday = mondayOf(today);
   const last = slots?.length
     ? Date.parse(`${dateKey(slots[slots.length - 1])}T12:00:00Z`)
     : today;
@@ -354,11 +356,7 @@ export default function BookingPage({ coach }: { coach: CoachPage }) {
               </div>
             </form>
           )}
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
+          <Problem text={error} />
         </div>
       )}
     </div>

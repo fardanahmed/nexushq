@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ApiError, keep, kept, messageOf } from '../lib/api';
 import { pushOff, pushOn, pushState, type Push } from '../lib/push';
+import Problem from './Problem';
 
 const HIDDEN = 'nexushq-alerts-hidden';
 
@@ -45,11 +46,7 @@ export default function Alerts({ offer }: { offer?: boolean }) {
   const body = (
     <>
       <p>{words[state]}</p>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
+      <Problem text={error} />
       {(offer || state === 'off' || state === 'on') && (
         <div className="actions">
           {state === 'off' && (

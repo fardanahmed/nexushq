@@ -6,6 +6,7 @@ import { Hours, Lessons, Payment } from './Fields';
 import Alerts from './Alerts';
 import CalendarLink from './CalendarLink';
 import KeepCode from './KeepCode';
+import Problem from './Problem';
 
 interface Props {
   profile: Profile;
@@ -148,11 +149,7 @@ export default function Settings({ profile, saved, say, out }: Props) {
           <h2>Getting paid</h2>
           <Payment p={p} set={set} />
         </section>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
+        <Problem text={error} />
         {changed && (
           <div className="save-bar">
             You have unsaved changes
@@ -311,11 +308,7 @@ function Account({ profile, saved, say, out }: Props) {
               />
             </label>
           )}
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
+          <Problem text={error} />
           <div className="actions">
             <button
               className={`btn ${part === 'delete' ? 'danger' : ''}`}

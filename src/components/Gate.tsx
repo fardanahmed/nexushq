@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, messageOf, session, wake } from '../lib/api';
 import KeepCode from './KeepCode';
+import Problem from './Problem';
 
 const words = {
   signup: {
@@ -193,12 +194,13 @@ export default function Gate({ page }: { page: keyof typeof words }) {
             </span>
           )}
         </div>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-            {forgot && ' If you just set a new password, log in with it.'}
-          </p>
-        )}
+        <Problem
+          text={
+            error &&
+            error +
+              (forgot ? ' If you just set a new password, log in with it.' : '')
+          }
+        />
         <button className="btn wide" disabled={busy} aria-busy={busy}>
           {busy ? wait : button}
         </button>

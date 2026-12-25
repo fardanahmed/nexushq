@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { keep, kept } from '../lib/api';
-import { currencies, fullDay, money } from '../lib/format';
+import { currencies, dateKey, fullDay, money } from '../lib/format';
 import ReceiptPicture from './ReceiptPicture';
 
 const KEY = 'nexushq-receipt-from';
-const two = (n: number) => String(n).padStart(2, '0');
 
 // The form keeps its own values, so anything typed before this script was ready stays.
 export default function ReceiptMaker() {
@@ -30,13 +29,12 @@ export default function ReceiptMaker() {
       month: 'long',
       year: 'numeric',
     });
-    field('date').value ||=
-      `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+    field('date').value ||= dateKey(now);
     read();
   }, []);
 
-  const r = useMemo(() => {
-    return {
+  const r = useMemo(
+    () => ({
       from: v.from || 'Your name',
       student: v.student || 'Your student',
       what: v.what || 'January lessons',
@@ -45,8 +43,9 @@ export default function ReceiptMaker() {
       reference: v.reference,
       date: v.date ? fullDay(v.date) : 'The day the money came',
       example: !(v.from && v.student && v.what && v.amount && v.date),
-    };
-  }, [v]);
+    }),
+    [v]
+  );
 
   return (
     <div className="maker">

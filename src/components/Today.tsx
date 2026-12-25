@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import type { CoachBooking } from '../lib/api';
 import {
+  DAY,
   dateKey,
   day,
+  isLive,
   money,
   shortDay,
   statusShort,
@@ -17,8 +19,6 @@ import { lessonPaid } from './LessonDialogs';
 import Alerts from './Alerts';
 import Icon from './Icon';
 import Share from './Share';
-
-const DAY = 86_400_000;
 
 export const total = (
   items: { price: number; currency: string }[],
@@ -49,10 +49,7 @@ export default function Today({
   const month = today.slice(0, 7);
   const recent = new Date(now.getTime() - 30 * DAY).toISOString();
   const live = bookings
-    .filter(
-      (b) =>
-        b.status === 'held' || b.status === 'sent' || b.status === 'confirmed'
-    )
+    .filter(isLive)
     .sort((a, b) => a.start.localeCompare(b.start));
   const toCheck = live.filter((b) => b.status === 'sent');
   const owed = bookings.filter((b) => b.owed);

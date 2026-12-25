@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, ApiError, messageOf, session, type Profile } from '../lib/api';
 import { Hours, Lessons, Payment } from './Fields';
 import Share from './Share';
+import Problem from './Problem';
 
 const steps = [
   {
@@ -69,9 +70,7 @@ export default function Setup() {
     return (
       <div className="setup stack">
         {error ? (
-          <p className="error" role="alert">
-            {error}
-          </p>
+          <Problem text={error} />
         ) : (
           <>
             <p role="status" className="sr-only">
@@ -155,11 +154,7 @@ export default function Setup() {
           Without payment details, students have to ask you how to pay.
         </p>
       )}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
+      <Problem text={error} />
       <div className="actions">
         {step > 0 && (
           <button

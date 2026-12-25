@@ -3,6 +3,7 @@ import { API, api, messageOf, type ClientBooking } from '../lib/api';
 import {
   day,
   googleCalendar,
+  isLive,
   length,
   money,
   price,
@@ -12,6 +13,7 @@ import {
   zoneName,
 } from '../lib/format';
 import Copy from './Copy';
+import Problem from './Problem';
 
 const heading = {
   held: 'Your time is held. Now pay.',
@@ -76,9 +78,7 @@ export default function BookingStatus({ token }: { token: string }) {
 
   if (!b)
     return lost ? (
-      <p className="error" role="alert">
-        {lost}
-      </p>
+      <Problem text={lost} />
     ) : (
       <div className="stack">
         <p role="status" className="sr-only">
@@ -89,7 +89,7 @@ export default function BookingStatus({ token }: { token: string }) {
       </div>
     );
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const live = waiting || b.status === 'confirmed';
+  const live = isLive(b);
   const at = reached[b.status];
 
   return (
@@ -246,11 +246,7 @@ export default function BookingStatus({ token }: { token: string }) {
           , so you can open it again.
         </p>
       )}
-      {(error || lost) && (
-        <p className="error" role="alert">
-          {error || lost}
-        </p>
-      )}
+      <Problem text={error || lost} />
       {live &&
         new Date(b.start) > new Date() &&
         (asking ? (
