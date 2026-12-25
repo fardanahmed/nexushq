@@ -34,6 +34,7 @@ Not built yet: email, and reading the tutor's own calendar. A forgotten password
 - Only the site's own scripts may run in the browser. A daily check on the live site plants another one and expects it to be refused.
 - One test holds the page's script back, like a slow phone does, and checks that an early tap still counts.
 - Once a day a check on the live site opens a test account, books a lesson and confirms the payment.
+- When the connection breaks after a lesson was booked, the student presses the button again and gets the same booking. A browser test cuts the connection at that moment.
 - Double booking is stopped by the database. That part is in the [API](https://github.com/fardanahmed/nexushq-backend), and I wrote about it in [Six people, one slot](https://fardanahmed.github.io/writing/six-people-one-slot/).
 
 ## Built with
