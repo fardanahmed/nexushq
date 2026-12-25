@@ -42,7 +42,7 @@ jobs:
       run: pnpm test
 
     - name: Install Playwright Browsers
-      run: pnpm exec playwright install --with-deps
+      run: pnpm exec playwright install --with-deps chromium
       
     - name: Get the API for the E2E tests
       uses: actions/checkout@v7

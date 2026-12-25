@@ -3,6 +3,7 @@ import { API, api, messageOf, type ClientBooking } from '../lib/api';
 import {
   day,
   googleCalendar,
+  isLive,
   length,
   money,
   price,
@@ -12,6 +13,7 @@ import {
   zoneName,
 } from '../lib/format';
 import Copy from './Copy';
+import Problem from './Problem';
 
 const heading = {
   held: 'Your time is held. Now pay.',
@@ -25,13 +27,19 @@ const reached = { held: 1, sent: 2, confirmed: 3, cancelled: 0, expired: 0 };
 export default function BookingStatus({ token }: { token: string }) {
   const [b, setB] = useState<ClientBooking | null>(null);
   const [error, setError] = useState('');
+  // Only until the next look works.
+  const [lost, setLost] = useState('');
   const [busy, setBusy] = useState('');
   const [asking, setAsking] = useState(false);
 
   const load = useCallback(
     () =>
-      api<ClientBooking>(`/bookings/${token}`).then(setB, (e) =>
-        setError(messageOf(e))
+      api<ClientBooking>(`/bookings/${token}`).then(
+        (fresh) => {
+          setB(fresh);
+          setLost('');
+        },
+        (e) => setLost(messageOf(e))
       ),
     [token]
   );
@@ -69,10 +77,8 @@ export default function BookingStatus({ token }: { token: string }) {
   }
 
   if (!b)
-    return error ? (
-      <p className="error" role="alert">
-        {error}
-      </p>
+    return lost ? (
+      <Problem text={lost} />
     ) : (
       <div className="stack">
         <p role="status" className="sr-only">
@@ -83,7 +89,7 @@ export default function BookingStatus({ token }: { token: string }) {
       </div>
     );
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const live = waiting || b.status === 'confirmed';
+  const live = isLive(b);
   const at = reached[b.status];
 
   return (
@@ -240,11 +246,7 @@ export default function BookingStatus({ token }: { token: string }) {
           , so you can open it again.
         </p>
       )}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
+      <Problem text={error || lost} />
       {live &&
         new Date(b.start) > new Date() &&
         (asking ? (

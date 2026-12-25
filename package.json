@@ -5,7 +5,7 @@
   "packageManager": "pnpm@10.27.0",
   "scripts": {
     "dev": "astro dev",
-    "build": "node -e \"const fs = require('fs'); fs.rmSync('.vercel', { recursive: true, force: true }); fs.rmSync('dist', { recursive: true, force: true });\" && astro build",
+    "build": "astro build",
     "preview": "astro preview",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "typecheck": "astro check",

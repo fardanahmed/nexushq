@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { API, api, messageOf, type Profile } from '../lib/api';
 import Copy from './Copy';
+import Problem from './Problem';
 
 // The tutor's lessons in the calendar app they already use. The API keeps only a hash of the link, so it shows once.
 export default function CalendarLink({
@@ -77,11 +78,7 @@ export default function CalendarLink({
           </p>
         </>
       )}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
+      <Problem text={error} />
       <div className="actions">
         {!link && (
           <button

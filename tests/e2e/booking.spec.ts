@@ -120,6 +120,57 @@ test('a new tutor signs up, gets booked and gets paid', async ({
   await expect(page.getByText('Note saved')).toBeVisible();
 });
 
+test('Home counts every lesson of a full day', async ({ page }) => {
+  await makeCoach(page);
+  // 7 in the morning in Karachi, with eight lessons from 8 am.
+  await page.clock.setFixedTime('2027-01-05T02:00:00Z');
+  await page.route('**/api/coach/bookings', (route) =>
+    route.fulfill({
+      json: {
+        items: Array.from({ length: 8 }, (_, i) => ({
+          _id: String(i),
+          token: String(i),
+          title: 'Physics',
+          minutes: 60,
+          price: 3000,
+          currency: 'PKR',
+          start: `2027-01-05T${String(3 + i).padStart(2, '0')}:00:00.000Z`,
+          status: 'confirmed',
+          holdUntil: null,
+          reference: '',
+          note: '',
+          createdAt: '2027-01-01T00:00:00.000Z',
+          client: { name: `Student ${i}`, email: '', phone: '' },
+        })),
+      },
+    })
+  );
+  await page.reload();
+  await expect(page.getByText('8 more lessons today.')).toBeVisible();
+  await expect(page.locator('.day .row-btn')).toHaveCount(6);
+});
+
+test('a booking page that lost its connection recovers by itself', async ({
+  page,
+  browser,
+}) => {
+  const { address } = await makeCoach(page);
+  const sam = await student(browser);
+  await pick(sam, address, 'sam@example.com');
+  await sam.getByRole('button', { name: /^Hold / }).click();
+  await expect(
+    sam.getByRole('heading', { name: /Your time is held/ })
+  ).toBeVisible();
+  const look = () =>
+    sam.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await sam.route('**/api/bookings/**', (route) => route.abort());
+  await look();
+  await expect(sam.getByRole('alert')).toContainText('Could not reach');
+  await sam.unroute('**/api/bookings/**');
+  await look();
+  await expect(sam.getByRole('alert')).toHaveCount(0);
+});
+
 test('a student cancels after paying, and the tutor settles it', async ({
   page,
   browser,
@@ -519,6 +570,21 @@ test('a visitor opens a test account, checks a payment and books a time', async 
   ).toBeVisible();
 });
 
+test('the sign-up page shows the address the page will get', async ({
+  page,
+}) => {
+  await page.goto('/signup/');
+  await page.waitForLoadState('networkidle');
+  const shown = page.locator('.gate-side .address');
+  await page.getByLabel('Your name').fill('Zoë Khan');
+  await expect(shown).toHaveText('nexushq.tech/book/zoe-khan');
+  // Cut after 30 letters, and never at a dash.
+  await page.getByLabel('Your name').fill('Muhammad Abdur Rahman Siddiqi Khan');
+  await expect(shown).toHaveText(
+    'nexushq.tech/book/muhammad-abdur-rahman-siddiqi'
+  );
+});
+
 test('what someone taps or types before the script is ready still counts', async ({
   page,
 }) => {
@@ -867,6 +933,18 @@ test('a student books with only a WhatsApp number', async ({
   await expect(
     page.getByRole('dialog').getByRole('link', { name: /WhatsApp/ })
   ).toHaveAttribute('href', /wa\.me\/923001234567/);
+  await page.getByRole('button', { name: 'Close' }).click();
+
+  // The same number written another way is the same student.
+  await page.getByRole('button', { name: 'Add a lesson' }).click();
+  await page.getByLabel('Student', { exact: true }).fill('Sam');
+  await page.getByLabel(/WhatsApp number/).fill('+92 300 1234567');
+  await page.locator('input[name="date"]').fill('2027-12-01');
+  await page.getByRole('button', { name: 'Add the lesson' }).click();
+  await expect(page.getByText('Sam is on your calendar')).toBeVisible();
+  await page.goto('/app/#students');
+  await expect(page.locator('details.student')).toHaveCount(1);
+  await expect(page.locator('details.student .row-btn')).toHaveCount(2);
 });
 
 test('on a phone an empty day says so and leads to the next lesson', async ({

@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import {
   clock24,
+  DAY,
   dateKey,
   day,
+  isLive,
   moment,
+  mondayOf,
   shortDay,
   state,
   time,
@@ -12,8 +15,6 @@ import { list } from '../lib/fees';
 import type { Actions, Data } from './App';
 import Icon from './Icon';
 
-const DAY = 86_400_000;
-const two = (n: number) => String(n).padStart(2, '0');
 const minutes = (clock: string) =>
   Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3));
 const clockWords = (clock: string) => time(`2000-01-01T${clock}:00Z`, 'UTC');
@@ -28,22 +29,16 @@ export default function Calendar({
   const tz = profile.timeZone;
   const today = dateKey(new Date(), tz);
   const [chosen, setChosen] = useState(today);
-  // Noon, so a clock change never moves a day to another date.
   const noon = Date.parse(`${chosen}T12:00:00Z`);
-  const monday = noon - ((new Date(noon).getUTCDay() + 6) % 7) * DAY;
+  const monday = mondayOf(noon);
   const days = Array.from({ length: 7 }, (_, i) =>
     new Date(monday + i * DAY).toISOString()
   );
-  const live = bookings
-    .filter(
-      (b) =>
-        b.status === 'held' || b.status === 'sent' || b.status === 'confirmed'
-    )
-    .map((b) => ({
-      ...b,
-      date: dateKey(b.start, tz),
-      from: minutes(clock24(b.start, tz)),
-    }));
+  const live = bookings.filter(isLive).map((b) => ({
+    ...b,
+    date: dateKey(b.start, tz),
+    from: minutes(clock24(b.start, tz)),
+  }));
   const shown = live.filter((b) => days.some((d) => d.startsWith(b.date)));
   // One spare hour above and below the opening hours.
   const from = Math.max(
@@ -195,7 +190,7 @@ export default function Calendar({
                 key={key}
               >
                 {hours.map((h) => {
-                  const clock = `${two(h)}:00`;
+                  const clock = `${String(h).padStart(2, '0')}:00`;
                   const past =
                     (moment(key, clock, tz) ?? '') < new Date().toISOString();
                   return (

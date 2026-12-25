@@ -7,6 +7,7 @@ import {
   type Receipt,
 } from '../lib/receipt';
 import { save } from '../lib/sheet';
+import Problem from './Problem';
 
 // The receipt as a picture, drawn on this device, with the ways to send it.
 export default function ReceiptPicture({
@@ -107,11 +108,7 @@ export default function ReceiptPicture({
           Send as text on WhatsApp
         </a>
       </div>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
+      <Problem text={error} />
     </div>
   );
 }

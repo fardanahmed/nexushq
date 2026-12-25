@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CoachBooking } from '../lib/api';
 import {
   clock24,
+  DAY,
   dateKey,
   day,
   fullDay,
+  isLive,
   latest,
   length,
   moment,
@@ -22,6 +24,7 @@ import type { Start } from '../lib/series';
 import type { Actions, Data } from './App';
 import Icon from './Icon';
 import ReceiptPicture from './ReceiptPicture';
+import Problem from './Problem';
 
 export function Sheet({
   title,
@@ -103,8 +106,7 @@ export function Lesson({
   const [error, setError] = useState('');
   const link = `${location.origin}/booking/${b.token}/`;
   const receipt = useMemo(() => lessonReceipt(b, from, tz), [b, from, tz]);
-  const live =
-    b.status === 'held' || b.status === 'sent' || b.status === 'confirmed';
+  const live = isLive(b);
 
   async function send(
     what: string,
@@ -244,11 +246,7 @@ export function Lesson({
           </button>
         )}
       </form>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
+      <Problem text={error} />
       {live && part === '' && (
         <div className="between last">
           <button
@@ -356,7 +354,6 @@ export function Lesson({
   );
 }
 
-const DAY = 86_400_000;
 const weekday = (at: Date, length: 'long' | 'short') =>
   new Intl.DateTimeFormat('en-GB', { weekday: length, timeZone: 'UTC' }).format(
     at
@@ -604,11 +601,7 @@ export function AddLesson({
             Already paid
           </label>
         )}
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
+        <Problem text={error} />
         <button className="btn wide" disabled={busy} aria-busy={busy}>
           {count > 1 ? `Add ${count} lessons` : 'Add the lesson'}
         </button>
