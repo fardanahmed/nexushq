@@ -56,10 +56,11 @@ export default function Today({
     .sort((a, b) => a.start.localeCompare(b.start));
   const toCheck = live.filter((b) => b.status === 'sent');
   const owed = bookings.filter((b) => b.owed);
-  const next = live
-    .filter((b) => Date.parse(b.start) + b.minutes * 60_000 > now.getTime())
-    .slice(0, 6);
-  const count = next.filter((b) => dateKey(b.start, tz) === today).length;
+  const ahead = live.filter(
+    (b) => Date.parse(b.start) + b.minutes * 60_000 > now.getTime()
+  );
+  const count = ahead.filter((b) => dateKey(b.start, tz) === today).length;
+  const next = ahead.slice(0, 6);
   const over = ending(bookings, now, tz);
   // Nothing to count yet: sharing the page is the one thing to do.
   const fresh = !bookings.length && !monthly.length && !visits.length;

@@ -120,6 +120,36 @@ test('a new tutor signs up, gets booked and gets paid', async ({
   await expect(page.getByText('Note saved')).toBeVisible();
 });
 
+test('Home counts every lesson of a full day', async ({ page }) => {
+  await makeCoach(page);
+  // 7 in the morning in Karachi, with eight lessons from 8 am.
+  await page.clock.setFixedTime('2027-01-05T02:00:00Z');
+  await page.route('**/api/coach/bookings', (route) =>
+    route.fulfill({
+      json: {
+        items: Array.from({ length: 8 }, (_, i) => ({
+          _id: String(i),
+          token: String(i),
+          title: 'Physics',
+          minutes: 60,
+          price: 3000,
+          currency: 'PKR',
+          start: `2027-01-05T${String(3 + i).padStart(2, '0')}:00:00.000Z`,
+          status: 'confirmed',
+          holdUntil: null,
+          reference: '',
+          note: '',
+          createdAt: '2027-01-01T00:00:00.000Z',
+          client: { name: `Student ${i}`, email: '', phone: '' },
+        })),
+      },
+    })
+  );
+  await page.reload();
+  await expect(page.getByText('8 more lessons today.')).toBeVisible();
+  await expect(page.locator('.day .row-btn')).toHaveCount(6);
+});
+
 test('a student cancels after paying, and the tutor settles it', async ({
   page,
   browser,
