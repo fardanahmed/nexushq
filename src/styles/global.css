@@ -707,9 +707,10 @@ input[type='radio'] {
 }
 .cube.is-waiting {
   --h: calc(var(--cell) * 0.2);
-  --top: var(--sun);
-  --front: #dd9d0c;
-  --side: #b67f05;
+  /* Pale green, on its way to paid. The yellow belongs to the main button alone. */
+  --top: #a9e6cb;
+  --front: #7fcfac;
+  --side: #62b892;
 }
 @keyframes rise {
   /* No opacity here: it would flatten the block. */
@@ -886,7 +887,7 @@ input[type='radio'] {
   background: var(--sky);
 }
 .peek.is-sun {
-  background: var(--sun);
+  background: #cbd9ff;
 }
 .peek.is-leaf {
   background: #a9e6cb;

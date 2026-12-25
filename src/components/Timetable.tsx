@@ -105,7 +105,7 @@ export default function Timetable() {
           {step === 'pick' && (
             <p className="key">
               <b>Tap a free time to try it.</b>
-              <span style={{ '--c': 'var(--sun)' } as React.CSSProperties}>
+              <span style={{ '--c': '#a9e6cb' } as React.CSSProperties}>
                 Waiting for payment
               </span>
               <span style={{ '--c': 'var(--leaf)' } as React.CSSProperties}>
