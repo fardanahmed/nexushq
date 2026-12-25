@@ -150,6 +150,27 @@ test('Home counts every lesson of a full day', async ({ page }) => {
   await expect(page.locator('.day .row-btn')).toHaveCount(6);
 });
 
+test('a booking page that lost its connection recovers by itself', async ({
+  page,
+  browser,
+}) => {
+  const { address } = await makeCoach(page);
+  const sam = await student(browser);
+  await pick(sam, address, 'sam@example.com');
+  await sam.getByRole('button', { name: /^Hold / }).click();
+  await expect(
+    sam.getByRole('heading', { name: /Your time is held/ })
+  ).toBeVisible();
+  const look = () =>
+    sam.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await sam.route('**/api/bookings/**', (route) => route.abort());
+  await look();
+  await expect(sam.getByRole('alert')).toContainText('Could not reach');
+  await sam.unroute('**/api/bookings/**');
+  await look();
+  await expect(sam.getByRole('alert')).toHaveCount(0);
+});
+
 test('a student cancels after paying, and the tutor settles it', async ({
   page,
   browser,
