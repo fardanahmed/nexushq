@@ -130,7 +130,7 @@ const schema = {
       <p>Open it on your phone between lessons. Payments to check are always at the top.</p>
       <div style="margin-top:2.5rem">
         <Image class="shot shot-wide" src={wide} alt="The NexusHQ home screen for a tutor: a payment to check, monthly fees to collect, money received and the next lessons" widths={[720, 1184, 2368]} sizes="(min-width: 78rem) 74rem, 90vw" />
-        <Image class="shot shot-phone" src={phone} alt="The home screen on a phone, right after the tutor pressed Payment received. A green bar says PKR 2,500 received, with a button to send a receipt and a link to undo." widths={[320, 640]} sizes="20rem" />
+        <Image class="shot shot-phone" src={phone} alt="The home screen on a phone. At the top a payment to check, PKR 2,500 from Sam Rehman with the ID to look for, and the button Payment received" widths={[320, 640]} sizes="20rem" />
       </div>
       <ul class="points">
         {points.map(({ h, p }) => <li><h3>{h}</h3><p>{p}</p></li>)}
@@ -138,8 +138,8 @@ const schema = {
     </div>
   </section>
 
-  <section class="band deep">
-    <div class="wrap split">
+  <section class="band leaf">
+    <div class="wrap split wide-right">
       <div>
         <h2>We never touch your money</h2>
         <p>Students pay you the way they already do. There is no fee per booking and no payout to wait for.</p>

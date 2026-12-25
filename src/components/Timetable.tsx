@@ -101,12 +101,10 @@ export default function Timetable() {
       </div>
 
       <div className="receipt" aria-live="polite">
-        {step === 'pick' && (
-          <>
-            <p>
-              <b>Try it.</b> Tap a free time, the way a student would.
-            </p>
+        <div className={step === 'pick' ? 'line' : 'slip'}>
+          {step === 'pick' && (
             <p className="key">
+              <b>Tap a free time to try it.</b>
               <span style={{ '--c': 'var(--sun)' } as React.CSSProperties}>
                 Waiting for payment
               </span>
@@ -114,55 +112,56 @@ export default function Timetable() {
                 Paid
               </span>
             </p>
-          </>
-        )}
-        {step === 'held' && (
-          <>
-            <p>
-              <b>Sam wants {when}.</b> The time is held, so nobody else can take
-              it.
-            </p>
-            <button
-              className="btn"
-              type="button"
-              onClick={() => setStep('sent')}
-            >
-              Pay as Sam
-            </button>
-          </>
-        )}
-        {step === 'sent' && (
-          <>
-            <p>
-              <b>Sam sent Rs 2,500 by JazzCash, ID 4471.</b> You check your own
-              app. It's there.
-            </p>
-            <button
-              className="btn paid"
-              type="button"
-              onClick={() => setStep('paid')}
-            >
-              Payment received
-            </button>
-          </>
-        )}
-        {step === 'paid' && (
-          <>
-            <p>
-              <b>{when} is booked and paid.</b> Sam now sees your meeting link.
-            </p>
-            <button
-              className="btn line"
-              type="button"
-              onClick={() => {
-                setPick('');
-                setStep('pick');
-              }}
-            >
-              Try another time
-            </button>
-          </>
-        )}
+          )}
+          {step === 'held' && (
+            <>
+              <p>
+                <b>Sam wants {when}.</b> The time is held, so nobody else can
+                take it.
+              </p>
+              <button
+                className="btn"
+                type="button"
+                onClick={() => setStep('sent')}
+              >
+                Pay as Sam
+              </button>
+            </>
+          )}
+          {step === 'sent' && (
+            <>
+              <p>
+                <b>Sam sent Rs 2,500 by JazzCash, ID 4471.</b> You check your
+                own app. It's there.
+              </p>
+              <button
+                className="btn paid"
+                type="button"
+                onClick={() => setStep('paid')}
+              >
+                Payment received
+              </button>
+            </>
+          )}
+          {step === 'paid' && (
+            <>
+              <p>
+                <b>{when} is booked and paid.</b> Sam now sees your meeting
+                link.
+              </p>
+              <button
+                className="btn line"
+                type="button"
+                onClick={() => {
+                  setPick('');
+                  setStep('pick');
+                }}
+              >
+                Try another time
+              </button>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
