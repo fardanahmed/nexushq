@@ -35,6 +35,8 @@ export default function BookingPage({ coach }: { coach: CoachPage }) {
   const [slots, setSlots] = useState<string[] | null>(null);
   const [date, setDate] = useState('');
   const [start, setStart] = useState('');
+  // Goes with the booking, so that sending it again after a lost answer gives the same booking back.
+  const [request, setRequest] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [round, setRound] = useState(0);
@@ -118,7 +120,7 @@ export default function BookingPage({ coach }: { coach: CoachPage }) {
     try {
       const { token } = await api<{ token: string }>(
         `/coaches/${coach.slug}/bookings`,
-        { method: 'POST', body: { type: type!._id, start, ...f } }
+        { method: 'POST', body: { type: type!._id, start, request, ...f } }
       );
       location.assign(`/booking/${token}/`);
     } catch (err) {
@@ -273,6 +275,7 @@ export default function BookingPage({ coach }: { coach: CoachPage }) {
                                   onChange={() => {
                                     setError('');
                                     setStart(s);
+                                    setRequest(crypto.randomUUID());
                                   }}
                                 />
                                 {time(s)}

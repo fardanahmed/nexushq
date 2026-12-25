@@ -202,6 +202,33 @@ test('a student cancels after paying, and the tutor settles it', async ({
   ).toHaveCount(0);
 });
 
+test('a booking whose answer got lost is sent again and is the same booking', async ({
+  page,
+  browser,
+}) => {
+  const { address } = await makeCoach(page);
+  const sam = await student(browser);
+  await pick(sam, address, 'sam@example.com');
+  // The API books, and the connection breaks before the answer is here.
+  await sam.route(
+    '**/api/coaches/*/bookings',
+    async (route) => {
+      await route.fetch();
+      await route.abort();
+    },
+    { times: 1 }
+  );
+  const hold = sam.getByRole('button', { name: /^Hold / });
+  await hold.click();
+  await expect(sam.getByText('Could not reach NexusHQ.')).toBeVisible();
+  await hold.click();
+  await expect(
+    sam.getByRole('heading', { name: /Your time is held/ })
+  ).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Sam', { exact: true })).toHaveCount(1);
+});
+
 test('a time taken a moment ago is refused with fresh times', async ({
   page,
   browser,
