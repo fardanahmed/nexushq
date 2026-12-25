@@ -75,8 +75,8 @@ export default function Gate({ page }: { page: keyof typeof words }) {
       .replace(/\p{M}/gu, '')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '')
-      .slice(0, 30) || 'your-name';
+      .slice(0, 30)
+      .replace(/^-|-$/g, '') || 'your-name';
 
   if (code)
     return (

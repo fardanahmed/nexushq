@@ -570,6 +570,21 @@ test('a visitor opens a test account, checks a payment and books a time', async 
   ).toBeVisible();
 });
 
+test('the sign-up page shows the address the page will get', async ({
+  page,
+}) => {
+  await page.goto('/signup/');
+  await page.waitForLoadState('networkidle');
+  const shown = page.locator('.gate-side .address');
+  await page.getByLabel('Your name').fill('Zoë Khan');
+  await expect(shown).toHaveText('nexushq.tech/book/zoe-khan');
+  // Cut after 30 letters, and never at a dash.
+  await page.getByLabel('Your name').fill('Muhammad Abdur Rahman Siddiqi Khan');
+  await expect(shown).toHaveText(
+    'nexushq.tech/book/muhammad-abdur-rahman-siddiqi'
+  );
+});
+
 test('what someone taps or types before the script is ready still counts', async ({
   page,
 }) => {
