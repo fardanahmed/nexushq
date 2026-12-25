@@ -23,7 +23,7 @@
   --coral-pale: #ffe6e1;
   --red: #b4232f;
   --edge: clamp(1.25rem, 5vw, 4rem);
-  --round: 1rem;
+  --round: 0.5rem;
   --lift:
     0 1px 2px rgb(15 27 61 / 0.06), 0 12px 32px -16px rgb(15 27 61 / 0.28);
   color-scheme: light;
@@ -35,7 +35,7 @@
     -webkit-text-size-adjust: 100%;
   }
   body {
-    background: #fff;
+    background: var(--mist);
     color: var(--body);
     font-family: 'Figtree Variable', 'Segoe UI', Arial, sans-serif;
     font-size: 1.0625rem;
@@ -435,8 +435,7 @@ input[type='radio'] {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgb(255 255 255 / 0.94);
-  backdrop-filter: blur(10px);
+  background: var(--mist);
   border-bottom: 1px solid var(--line);
 }
 .top .wrap {
@@ -595,6 +594,11 @@ input[type='radio'] {
   flex-wrap: wrap;
   gap: 0.75rem;
 }
+.hero .btn {
+  min-height: 3.5rem;
+  padding-inline: 1.75rem;
+  font-size: 1.125rem;
+}
 .hero .free {
   margin-top: 0.875rem;
 }
@@ -635,7 +639,7 @@ input[type='radio'] {
 .slab {
   position: absolute;
   inset: calc(var(--cell) * -0.16);
-  background: #fff;
+  background: #e6edff;
   border-radius: 0.5rem;
   transform: translateZ(-1px);
   box-shadow: calc(var(--cell) * -0.5) calc(var(--cell) * 0.6)
@@ -766,7 +770,6 @@ input[type='radio'] {
   background: #fff;
   color: var(--body);
   border-radius: var(--round);
-  box-shadow: 0 1.5rem 3rem -1.5rem rgb(6 28 100 / 0.7);
 }
 .receipt > .slip {
   width: auto;
@@ -796,7 +799,7 @@ input[type='radio'] {
   padding-block: clamp(3.5rem, 8vw, 6.5rem);
 }
 .band.mist {
-  background: var(--mist);
+  background: var(--sky);
 }
 .band.leaf {
   background: var(--leaf-pale);
@@ -847,7 +850,7 @@ input[type='radio'] {
   background: #fff;
   color: var(--ink);
   border-radius: 0.25rem 1rem 1rem;
-  box-shadow: 0 1px 2px rgb(15 27 61 / 0.14);
+  border: 1px solid var(--line);
 }
 .chat li.me {
   justify-self: end;
@@ -877,20 +880,38 @@ input[type='radio'] {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+/* The three steps are one sequence: the screen in three states, joined by arrows. */
 .peek {
   display: grid;
-  align-content: center;
-  gap: 0.75rem;
-  min-height: 21rem;
-  padding: 1.5rem;
-  border-radius: 1.5rem;
-  background: var(--sky);
+  align-content: start;
 }
-.peek.is-sun {
-  background: #cbd9ff;
-}
-.peek.is-leaf {
-  background: #a9e6cb;
+@media (min-width: 58rem) {
+  .steps {
+    column-gap: 4.5rem;
+  }
+  .steps > li {
+    position: relative;
+  }
+  .steps > li + li::before,
+  .steps > li + li::after {
+    content: '';
+    position: absolute;
+    top: 4.5rem;
+  }
+  .steps > li + li::before {
+    left: -3.5rem;
+    width: 2.5rem;
+    border-top: 3px solid var(--blue);
+    transform: translateY(-50%);
+  }
+  .steps > li + li::after {
+    left: -1.75rem;
+    width: 0.75rem;
+    height: 0.75rem;
+    border: solid var(--blue);
+    border-width: 3px 3px 0 0;
+    transform: translateY(-50%) rotate(45deg);
+  }
 }
 .sheet {
   display: grid;
@@ -898,7 +919,7 @@ input[type='radio'] {
   padding: 1.125rem;
   background: #fff;
   border-radius: var(--round);
-  box-shadow: var(--lift);
+  border: 1px solid var(--line);
 }
 .mini-times {
   display: grid;
@@ -987,7 +1008,7 @@ input[type='radio'] {
   background: #fff;
   border-radius: 50%;
   color: var(--leaf);
-  box-shadow: var(--lift);
+  border: 1px solid var(--line);
 }
 .flow li:last-child .icon {
   background: var(--leaf);
@@ -2133,7 +2154,7 @@ fieldset > .month {
 .pay {
   padding: 1rem 1.125rem;
   background: var(--sun-pale);
-  border-radius: 0.875rem;
+  border-radius: var(--round);
   color: var(--ink);
   font-size: 1.125rem;
   font-weight: 600;
