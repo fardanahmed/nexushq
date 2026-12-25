@@ -1,13 +1,12 @@
+import { defineConfig } from 'eslint/config';
 import eslintPluginAstro from 'eslint-plugin-astro';
 import tseslint from 'typescript-eslint';
 import prettier from 'eslint-config-prettier';
 
-export default tseslint.config(
-  {
-    ignores: ['.vercel/**', '.astro/**', 'dist/**', 'build/**', '.agents/**', 'backend/**'],
-  },
-  ...tseslint.configs.recommended,
-  ...eslintPluginAstro.configs['flat/recommended'],
+export default defineConfig(
+  { ignores: ['.vercel/', '.astro/', 'dist/', 'backend/'] },
+  tseslint.configs.recommended,
+  eslintPluginAstro.configs['flat/recommended'],
   prettier,
   {
     files: ['**/*.astro'],

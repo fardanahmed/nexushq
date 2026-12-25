@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source('..');
 
 /* A school timetable: blue board, yellow while a lesson waits for payment, green once it is paid. */
 @property --h {
