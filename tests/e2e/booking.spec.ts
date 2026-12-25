@@ -918,6 +918,18 @@ test('a student books with only a WhatsApp number', async ({
   await expect(
     page.getByRole('dialog').getByRole('link', { name: /WhatsApp/ })
   ).toHaveAttribute('href', /wa\.me\/923001234567/);
+  await page.getByRole('button', { name: 'Close' }).click();
+
+  // The same number written another way is the same student.
+  await page.getByRole('button', { name: 'Add a lesson' }).click();
+  await page.getByLabel('Student', { exact: true }).fill('Sam');
+  await page.getByLabel(/WhatsApp number/).fill('+92 300 1234567');
+  await page.locator('input[name="date"]').fill('2027-12-01');
+  await page.getByRole('button', { name: 'Add the lesson' }).click();
+  await expect(page.getByText('Sam is on your calendar')).toBeVisible();
+  await page.goto('/app/#students');
+  await expect(page.locator('details.student')).toHaveCount(1);
+  await expect(page.locator('details.student .row-btn')).toHaveCount(2);
 });
 
 test('on a phone an empty day says so and leads to the next lesson', async ({

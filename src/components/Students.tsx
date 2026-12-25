@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { CoachBooking } from '../lib/api';
 import {
+  chatNumber,
   dateKey,
   shortDay,
   state,
@@ -26,7 +27,7 @@ export default function Students({
   for (const b of bookings) {
     const key =
       b.client.email ||
-      b.client.phone.replace(/\D/g, '') ||
+      chatNumber(b.client.phone) ||
       b.client.name.trim().toLowerCase();
     people.set(key, [...(people.get(key) ?? []), b]);
   }
