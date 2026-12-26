@@ -4,6 +4,8 @@
 
 Booking pages for tutors and coaches who are paid by bank transfer, JazzCash or Easypaisa.
 
+This repository is the site: Astro, React, TypeScript. The server is in [nexushq-backend](https://github.com/fardanahmed/nexushq-backend): Express, MongoDB.
+
 **[Look around in a test account](https://www.nexushq.tech/try/)** (no name, no email, deleted after a day)
 
 ![The tutor's first screen: a payment to check with its transaction ID, two monthly fees to collect, and what was paid this month](.github/home.png)
