@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 const fullDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
@@ -17,10 +17,16 @@ const booked: Record<string, [string, number]> = {
 
 export default function Timetable() {
   const board = useRef<HTMLDivElement>(null);
+  const answer = useRef<HTMLDivElement>(null);
   const [pick, setPick] = useState('');
   const [step, setStep] = useState<'pick' | 'held' | 'sent' | 'paid'>('pick');
   const [d, h] = pick.split('-').map(Number);
   const when = pick ? `${fullDays[d]} at ${hours[h]}` : '';
+
+  // On a phone the answer stands below the screen.
+  useEffect(() => {
+    if (pick) answer.current?.scrollIntoView({ block: 'nearest' });
+  }, [pick, step]);
 
   function lean(e: React.PointerEvent<HTMLDivElement>) {
     if (
@@ -43,6 +49,7 @@ export default function Timetable() {
 
   return (
     <div className="scene">
+      <p className="hint">Tap a free time to try it.</p>
       <div className="stage" onPointerMove={lean}>
         <div
           className="board"
@@ -100,7 +107,7 @@ export default function Timetable() {
         </div>
       </div>
 
-      <div className="receipt" aria-live="polite">
+      <div className="receipt" aria-live="polite" ref={answer}>
         <div className={step === 'pick' ? 'line' : 'slip'}>
           {step === 'pick' && (
             <p className="key">

@@ -125,6 +125,9 @@
 .quiet {
   font-size: 0.9375rem;
 }
+.quiet + form {
+  margin-top: 2rem;
+}
 .stack {
   display: grid;
   gap: 1.25rem;
@@ -585,6 +588,7 @@ input[type='radio'] {
 .hero .lede {
   max-width: 33rem;
   margin-block: 1.375rem 1.75rem;
+  text-wrap: balance;
 }
 .hero .starts + .free {
   margin-top: 1.25rem;
@@ -615,6 +619,24 @@ input[type='radio'] {
 .scene {
   --cell: clamp(2.75rem, 12.2vw, 5.25rem);
   min-width: 0;
+}
+/* Where the strip below the calendar is off the screen, its hint stands above the calendar. */
+.scene > .hint {
+  color: #fff;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  text-align: center;
+}
+.scene .key > b {
+  display: none;
+}
+@media (min-width: 62rem) {
+  .scene > .hint {
+    display: none;
+  }
+  .scene .key > b {
+    display: block;
+  }
 }
 .stage {
   display: grid;
@@ -757,6 +779,7 @@ input[type='radio'] {
 /* As high as its longest step, so nothing below moves when somebody taps. */
 .receipt {
   position: relative;
+  scroll-margin-block: 1rem;
   min-height: 9.25rem;
   max-width: 30rem;
   margin-inline: auto;
