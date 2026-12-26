@@ -137,6 +137,35 @@ test('the timetable takes a booking from held to paid', async ({ page }) => {
   ).toBeVisible();
 });
 
+test('on a phone the hint stands above the calendar and the answer comes into view', async ({
+  page,
+}) => {
+  const hint = page
+    .getByText('Tap a free time to try it.')
+    .filter({ visible: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  await expect(hint).toBeInViewport({ ratio: 1 });
+  await page.getByRole('button', { name: 'Book Tuesday at 4 pm' }).click();
+  await expect(page.getByRole('button', { name: 'Pay as Sam' })).toBeInViewport(
+    { ratio: 1 }
+  );
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.reload();
+  await page.waitForLoadState('networkidle');
+  await expect(hint).toBeInViewport({ ratio: 1 });
+});
+
+test('the pages with the rules say who runs the site, where, and since when', async ({
+  request,
+}) => {
+  for (const path of ['/contact/', '/privacy/', '/terms/'])
+    expect(await (await request.get(path)).text(), path).toMatch(
+      /run by Fardan Ahmed Khan in Lahore, Pakistan\. .* \d{1,2} \w+ 20\d\d\./
+    );
+});
+
 test('a phone gets sign up, log in and the menu', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
